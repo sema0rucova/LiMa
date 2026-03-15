@@ -1,0 +1,2 @@
+# LiMa
+LingoMate Application
