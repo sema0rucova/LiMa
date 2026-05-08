@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'chat_detail_screen.dart'; // Mesajlaşma sayfasına gitmek için gerekli
+
+class ProfileDetailScreen extends StatelessWidget {
+  final Map<String, dynamic> user;
+
+  const ProfileDetailScreen({super.key, required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: Text("${user['username']}'s Profile"),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 1,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          children: [
+            const SizedBox(height: 20),
+            // Profil Fotoğrafı Yerine Baş Harf
+            CircleAvatar(
+              radius: 60,
+              backgroundColor: const Color(0xFF4A90E2),
+              child: Text(
+                user['username'][0].toUpperCase(),
+                style: const TextStyle(fontSize: 50, color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(height: 30),
+            
+            // Kullanıcı Bilgileri Kartları
+            _buildInfoTile("Username", user['username'], Icons.person),
+            _buildInfoTile("Native Language", user['native_language'], Icons.language),
+            _buildInfoTile("Target Language", user['target_language'], Icons.flag),
+            _buildInfoTile("Language Level", user['target_language_level'], Icons.trending_up),
+            
+            const SizedBox(height: 40),
+            
+            // MESAJ GÖNDER BUTONU
+            // Bu buton seni senin az önce paylaştığın "ChatDetailScreen"e götürecek
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ChatDetailScreen(
+                      userName: user['username'],
+                      conversationId: user['_id'] ?? "new_conv", // Backend'den gelen ID
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.chat),
+              label: const Text("Start Conversation", style: TextStyle(fontSize: 16)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF4A90E2),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 55),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                elevation: 2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Bilgi satırlarını oluşturan yardımcı widget
+  Widget _buildInfoTile(String label, String value, IconData icon) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FA),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.black12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: const Color(0xFF4A90E2), size: 24),
+          const SizedBox(width: 15),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
