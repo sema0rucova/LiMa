@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'dart:convert'; // JSON dönüşümü için
 import 'package:http/http.dart' as http;
-import '../services/api_service.dart'; // ApiService dosya yolum
+import '../services/api_service.dart';
+import 'package:socket_io_client/socket_io_client.dart' as IO; // ApiService dosya yolum
 
 class ChatDetailScreen extends StatefulWidget {
   final String userName;
@@ -22,11 +23,12 @@ class ChatDetailScreen extends StatefulWidget {
 }
 
 class _ChatDetailScreenState extends State<ChatDetailScreen> {
+  late IO.Socket socket;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   
   // 1. ADIM: Sabit listeyi boş bir listeye çeviriyoruz
-  List messages = []; 
+  List <dynamic> messages = []; 
   bool isLoading = true;
 
   // 2. ADIM: initState içinde veriyi çağırma
@@ -34,10 +36,42 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void initState() {
     super.initState();
     fetchMessages();
+    initSocket();
+  }
+
+  void initSocket() {
+    socket = IO.io('http://localhost:5000', <String, dynamic>{
+      'transports': ['websocket'],
+      'autoConnect': false,
+    });
+    
+    socket.connect();
+
+    // Bağlantı kurulduğunda odaya katıl
+    socket.onConnect((_) {
+      print('Bağlantı başarılı');
+      socket.emit('join_room', widget.conversationId);
+    });
+
+    // Sunucudan yeni mesaj geldiğinde listeyi güncelle
+    socket.on('receive_message', (data) {
+      if (mounted) {
+       if (data['sender_id'] == widget.myUserId) {
+           return; 
+        }
+
+        setState(() {
+          messages.add(data); 
+        });
+        _scrollToBottom(); 
+      }
+    });
   }
 
   @override
   void dispose() {
+    socket.disconnect(); // <--- 3. BURAYA EKLE
+    socket.dispose();
     _messageController.dispose();
     _scrollController.dispose(); // Bellek yönetimi için önemli
     super.dispose();
@@ -46,23 +80,25 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   // 3. ADIM: Backend'den veriyi çeken fonksiyon
   Future<void> fetchMessages() async {
     try {
-      // Daha önce oluşturduğumuz ApiService'i kullanıyoruz
-      final data = await ApiService.getMessages(widget.conversationId);
-      if (mounted) {
-        setState(() {
-          messages = data;
-          isLoading = false;
-        });
+      print("Mesajlar çekiliyor... ConversationID: ${widget.conversationId}");
+      final response = await ApiService.getMessages(widget.conversationId);
 
-        // Veri başarıyla yüklendikten sonra aşağı kaydır
-        // WidgetsBinding, arayüz çizildikten sonra kaydırma işlemini yapar
-        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      print("Backend'den gelen ham veri: $response");
+
+      setState(() {
+        messages = response; // Listeyi güncelliyoruz
+        isLoading = false;   // Yükleme ekranını kapatıyoruz
+    });
+      print("State güncellendi. Liste uzunluğu: ${messages.length}");
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
       }
+    });
+      
     } catch (e) {
-      if (mounted) {
-        setState(() => isLoading = false);
-      }
-      debugPrint("Error loading messages: $e");
+      print("Mesaj çekme hatası: $e");
+      setState(() => isLoading = false);
     }
   }
 
@@ -139,6 +175,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 "conversation_id": widget.conversationId,
                 "sender_id": widget.myUserId,
                 "receiver_id": widget.receiverId,
+                "original_message_id": msg['_id'],
                 "message_content": msg['message_content'], // Hatalı mesaj
                 "correction": c.text, // Senin önerdiğin doğru versiyon
               };
@@ -326,29 +363,42 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             child: IconButton(
               icon: const Icon(Icons.send, color: Colors.white),
               onPressed: () async {
-                // 1. Boş mesaj kontrolü
-                if (_messageController.text.trim().isEmpty) return;
+                String text = _messageController.text.trim();
+                if (text.isEmpty) return;
 
-                // 2. Mesaj verisi hazırlanması
+                final optimisticMessage = {
+                  "_id": DateTime.now().millisecondsSinceEpoch.toString(), // Geçici ID
+                  "conversation_id": widget.conversationId,
+                  "sender_id": widget.myUserId,
+                  "receiver_id": widget.receiverId,
+                  "message_content": text,
+                  "reply_to": replyingTo != null ? replyingTo!['_id'] : null,
+                  "createdAt": DateTime.now().toIso8601String(),
+  };
+                setState(() {
+                  messages.add(optimisticMessage); // Mesajı listeye hemen bas
+                  _messageController.clear();      // Yazı alanını sil
+                  replyingTo = null;               // Cevaplama modundan çık
+  });
+                _scrollToBottom();
+
+              try{
+
                 final messageData = {
                   "conversation_id": widget.conversationId,
                   "sender_id": widget.myUserId,
                   "receiver_id": widget.receiverId,
-                  "message_content": _messageController.text,
+                  "message_content": text,
                   // Eğer bir mesaja cevap veriliyorsa (reply) onun ID'sini ekle
-                  "reply_to": replyingTo != null ? replyingTo!['_id'] : null, 
+                  "reply_to": optimisticMessage["reply_to"], 
                 };
 
-                try {
+      
                   // 3. ApiService üzerinden backend'e gönderiyoruz
                   await ApiService.sendMessage(messageData);
 
-                  // 4. Gönderim başarılıysa arayüzü temizle
-                  _messageController.clear();
-                  setState(() => replyingTo = null);
-
                   // 5. Mesaj listesini anında yenile (yeni mesajı görmek için)
-                  fetchMessages(); 
+                
                 } catch (e) {
                   // Hata durumunda kullanıcıyı uyar
                   ScaffoldMessenger.of(context).showSnackBar(

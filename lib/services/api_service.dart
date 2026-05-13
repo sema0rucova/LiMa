@@ -82,4 +82,26 @@ class ApiService {
       return false;
     }
   }
+
+  static Future<String?> findConversation(String myId, String otherId) async {
+    final response = await http.get(Uri.parse("$baseUrl/messages/find/$myId/$otherId"));
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['conversationId'];
+  }
+     return null;
+}
+
+  static Future<List<dynamic>> getConversations(String userId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/messages/conversations/$userId'),
+      headers: {"Content-Type": "application/json"},
+  );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+  }   else {
+      throw Exception('Konuşmalar yüklenemedi');
+  }
+}
 }

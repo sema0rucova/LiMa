@@ -38,7 +38,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     // DOĞRU HALİ (const kelimesini kaldır):
     final List<Widget> screens = [
-      ChatScreen(),      // const silindi
+      ChatScreen(
+        myUserId: widget.userId
+        ),      // const silindi
       // HomeScreen.dart içinde:
       DiscoverScreen(
         myUserId: widget.userId,

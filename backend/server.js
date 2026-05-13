@@ -1,21 +1,41 @@
-// 1. gerekli paketleri çağıracak
+// 1. Gerekli paketleri çağırın
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const dotenv = require("dotenv");
+const http = require("http"); // YENİ: HTTP modülünü ekleyin
+const { Server } = require("socket.io"); // YENİ: Socket.io'yu ekleyin
 
-// 2. .env dosyasını okuyacak
+// 2. .env dosyasını okuyun
 dotenv.config();
 
-// 3. express uygulaması oluşturacak
+// 3. Express uygulaması oluşturun
 const app = express();
 
-// 4. CORS açmak (Tarayıcı güvenliği)
+// 4. HTTP Server ve Socket.io başlatma (BURAYA EKLEYİN)
+const server = http.createServer(app); // Express'i HTTP sunucusuna sarın
+const io = new Server(server, { 
+  cors: { origin: "*" } 
+}); // Socket.io sunucusunu oluşturun
+
+// 5. Middleware ve CORS
 app.use(cors());
-// 5. JSON verilerini okuyabilir hale getirmek
 app.use(express.json());
 
-// 6. auth route’unu bağlamak
+// 6. Socket.io nesnesini rotalarda (routes) kullanabilmek için app'e ekleyin
+app.set("socketio", io); //
+
+// 7. Socket.io bağlantı mantığı
+io.on("connection", (socket) => {
+  console.log("Bir kullanıcı bağlandı:", socket.id);
+  
+  socket.on("join_room", (room) => {
+    socket.join(room); // Sohbet odasına katılma
+    console.log(`Kullanıcı ${socket.id} odaya katıldı: ${room}`);
+  });
+});
+
+// 8. Rotaları (Routes) bağlayın
 const authRoutes = require("./routes/auth");
 app.use("/auth", authRoutes);
 
@@ -25,7 +45,7 @@ app.use("/users", discoverRoutes);
 const messageRoutes = require("./routes/messages");
 app.use("/messages", messageRoutes);
 
-// 7. MongoDB’ye bağlanmak
+// 9. MongoDB’ye bağlanmak ve sunucuyu başlatmak
 console.log("Bağlanmaya çalışılan URI:", process.env.MONGO_URI);
 
 mongoose
@@ -33,9 +53,9 @@ mongoose
   .then(() => {
     console.log("MongoDB başarıyla bağlandı");
 
-    // 8. Server’ı başlatmak
-    app.listen(process.env.PORT, () => {
-      console.log(`Server ${process.env.PORT} portunda calisiyor`);
+    // DİKKAT: app.listen yerine server.listen kullanmalısınız
+    server.listen(process.env.PORT || 5000, () => {
+      console.log(`Server ${process.env.PORT || 5000} portunda çalışıyor`);
     });
   })
   .catch((error) => {
