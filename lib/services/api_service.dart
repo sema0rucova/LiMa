@@ -35,14 +35,51 @@ class ApiService {
     }
   }
 
-  static Future<void> signUp(Map<String, dynamic> userData) async {
+  static Future<Map<String, dynamic>> signUp(Map<String, dynamic> userData) async {
     final response = await http.post(
       Uri.parse('$baseUrl/auth/signup'), // Backend'deki doğru route neyse onu yazmalısın
       headers: {"Content-Type": "application/json"},
       body: json.encode(userData),
     );
-    if (response.statusCode != 201) {
+    if (response.statusCode == 201) {
+      return json.decode(response.body);
+    } else{
       throw Exception('Kayıt başarısız: ${response.body}');
+    }
+  }
+
+  // lib/services/api_service.dart içine ekle
+  static Future<Map<String, dynamic>> login(String email, String password) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/login'),
+      headers: {"Content-Type": "application/json"},
+      body: json.encode({
+        "email": email,
+        "password": password,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      // Hata mesajını backend'den gelen JSON'dan al
+      final errorData = json.decode(response.body);
+      throw Exception(errorData['error'] ?? 'Login failed');
+    }
+  }
+
+  static Future<bool> updateUsername(String userId, String newUsername) async {
+    try {
+      final response = await http.patch(
+        Uri.parse('$baseUrl/auth/update-username/$userId'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({"username": newUsername}),
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print("Update Error: $e");
+      return false;
     }
   }
 }

@@ -169,7 +169,7 @@ class _SignupScreenState extends State<SignupScreen> {
       setState(() => isLoading = false);
       return;
     }
-
+    
     if (selectedNativeLanguage == selectedTargetLanguage) {
       setState(() => isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -183,7 +183,7 @@ class _SignupScreenState extends State<SignupScreen> {
     }
 
     try {
-      // 1. Verileri bir harita (Map) yapısında hazırla
+      // Verileri bir harita (Map) yapısında hazırla
       final userData = {
         "username": usernameController.text.trim(),
         "email": emailController.text.trim(),
@@ -193,8 +193,12 @@ class _SignupScreenState extends State<SignupScreen> {
         "target_language_level": selectedTargetLanguageLevel,
       };
 
-      // 2. ApiService üzerinden backend'e gönder
-      await ApiService.signUp(userData);
+      // 1. Backend'den dönen cevabı değişken olarak alıyoruz
+      final response = await ApiService.signUp(userData);
+
+      // 2. Backend'in gönderdiği 'user' objesinin içindeki ID'yi alıyoruz
+      final newUser = response['user'];
+      final dynamicUserId = newUser['_id']; // MongoDB varsayılan olarak _id döner
 
       // 3. Başarılıysa ana ekrana yönlendir
       if (!mounted) return;

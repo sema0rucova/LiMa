@@ -5,6 +5,7 @@ import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final int initialIndex;
+  final String userId;
   final String username;
   final String nativeLanguage;
   final String targetLanguage;
@@ -13,6 +14,7 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     this.initialIndex = 0,
+    required this.userId,
     required this.username,
     required this.nativeLanguage,
     required this.targetLanguage,
@@ -39,11 +41,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ChatScreen(),      // const silindi
       // HomeScreen.dart içinde:
       DiscoverScreen(
-        myUserId: "69f8ffb4c8fbca9d3ca212f4", // Test için Ahmet'in MongoDB ID'si kullanıldı
+        myUserId: widget.userId,
         myNativeLanguage: widget.nativeLanguage,
         myTargetLanguage: widget.targetLanguage,
       ),
       ProfileScreen(
+        userId: widget.userId,
         username: widget.username,
         nativeLanguage: widget.nativeLanguage,
         targetLanguage: widget.targetLanguage,

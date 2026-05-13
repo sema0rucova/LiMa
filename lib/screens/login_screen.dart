@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'signup_screen.dart';
 import 'home_screen.dart';
+import '../services/api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,30 +25,45 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
- void handleLogin() {
-  final isValid = _formKey.currentState!.validate();
+  Future<void> handleLogin() async {
+    final isValid = _formKey.currentState!.validate();
+    if (!isValid) return;
 
-  if (!isValid) return;
+    try {
+      // API'ye istek gönder
+      final response = await ApiService.login(
+        emailController.text.trim(),
+        passwordController.text,
+      );
 
-  // Fake kullanıcı bilgileri (şimdilik)
-  String username = "Sema";
-  String nativeLanguage = "Turkish";
-  String targetLanguage = "English";
-  String targetLanguageLevel = "Intermediate";
+      final userData = response['user'];
 
-  Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(
-      builder: (context) => HomeScreen(
-        initialIndex: 0,
-        username: username,
-        nativeLanguage: nativeLanguage,
-        targetLanguage: targetLanguage,
-        targetLanguageLevel: targetLanguageLevel,
-      ),
-    ),
-  );
-}
+      // if (!mounted) return;
+
+      // Başarılı girişten sonra HomeScreen'e veritabanından gelen gerçek bilgileri yolla
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => HomeScreen(
+            initialIndex: 2,
+            userId: userData['id'] ?? userData['_id'], // Backend'den gelen user ID'sini kullan
+            username: userData['username'], // Backend'den gelen username alanını kullan
+            nativeLanguage: userData['native_language'],
+            targetLanguage: userData['target_language'],
+            targetLanguageLevel: userData['target_language_level'],
+            
+          ),
+        ),
+      );
+    } catch (e) {
+      // Hata durumunda kullanıcıya bilgi ver
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      // isLoading = false;
+    }
+  }
 
   Widget buildTextField({
     required TextEditingController controller,

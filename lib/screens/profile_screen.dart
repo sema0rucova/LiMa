@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
+import '../services/api_service.dart';
 
 class ProfileScreen extends StatefulWidget {
+  final String userId;
   final String username;
   final String nativeLanguage;
   final String targetLanguage;
@@ -9,6 +11,7 @@ class ProfileScreen extends StatefulWidget {
 
   const ProfileScreen({
     super.key,
+    required this.userId,
     required this.username,
     required this.nativeLanguage,
     required this.targetLanguage,
@@ -159,8 +162,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context, controller.text.trim());
+              onPressed: () async {
+                String newName = controller.text.trim();
+                if (newName.isNotEmpty) {
+                  // BACKEND ÇAĞRISI BURADA YAPILIYOR
+                  bool success = await ApiService.updateUsername(widget.userId, newName);
+                  if (success) {
+                    Navigator.pop(context, newName); // Başarılıysa ismi geri döndür
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Failed to update on server")),
+                    );
+                  }
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Username cannot be empty")),
+                  );
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.black,
