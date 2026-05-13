@@ -31,12 +31,37 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   List <dynamic> messages = []; 
   bool isLoading = true;
 
+  String? activeConversationId;
+
   // 2. ADIM: initState içinde veriyi çağırma
   @override
   void initState() {
     super.initState();
-    fetchMessages();
+    if (widget.conversationId == widget.receiverId) {
+      _lookupConversationId();
+    } else {
+      activeConversationId = widget.conversationId;
+      fetchMessages();
+    }
     initSocket();
+  }
+
+  // Yeni fonksiyon: Gerçek ID'yi bulur
+  Future<void> _lookupConversationId() async {
+    try {
+      final realId = await ApiService.findConversation(widget.myUserId, widget.receiverId);
+      if (realId != null) {
+        setState(() {
+          activeConversationId = realId;
+        });
+        socket.emit('join_room', realId); // Gerçek odaya katıl
+        fetchMessages(); // Artık geçmişi görebilirsin!
+      } else {
+        setState(() => isLoading = false); // Sohbet gerçekten yoksa yüklemeyi bitir
+      }
+    } catch (e) {
+      setState(() => isLoading = false);
+    }
   }
 
   void initSocket() {
@@ -50,7 +75,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     // Bağlantı kurulduğunda odaya katıl
     socket.onConnect((_) {
       print('Bağlantı başarılı');
-      socket.emit('join_room', widget.conversationId);
+      socket.emit('join_room', activeConversationId);
     });
 
     // Sunucudan yeni mesaj geldiğinde listeyi güncelle
@@ -79,23 +104,27 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   // 3. ADIM: Backend'den veriyi çeken fonksiyon
   Future<void> fetchMessages() async {
+    if (activeConversationId == null || activeConversationId!.isEmpty) {
+      setState(() => isLoading = false);
+      return;
+    }
+
     try {
-      print("Mesajlar çekiliyor... ConversationID: ${widget.conversationId}");
-      final response = await ApiService.getMessages(widget.conversationId);
+      print("Mesajlar çekiliyor... ConversationID: $activeConversationId");
+      final response = await ApiService.getMessages(activeConversationId!);
 
       print("Backend'den gelen ham veri: $response");
 
       setState(() {
         messages = response; // Listeyi güncelliyoruz
         isLoading = false;   // Yükleme ekranını kapatıyoruz
-    });
+      });
       print("State güncellendi. Liste uzunluğu: ${messages.length}");
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scrollController.hasClients) {
-        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-      }
-    });
-      
+          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        }
+      });
     } catch (e) {
       print("Mesaj çekme hatası: $e");
       setState(() => isLoading = false);
@@ -366,6 +395,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 String text = _messageController.text.trim();
                 if (text.isEmpty) return;
 
+                // --- DEBUG İÇİN ---
+                print("DEBUG: Mesaj Gönderiliyor...");
+                print("DEBUG: My User ID: ${widget.myUserId}");
+                print("DEBUG: Receiver ID: ${widget.receiverId}");
+                print("DEBUG: Conversation ID: ${widget.conversationId}");
+
+                // Eğer ID'lerden biri eksikse backend'e gitmeden durdur
+                if (widget.myUserId.isEmpty || widget.receiverId.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Hata: Kullanıcı ID bilgileri eksik!")),
+                  );
+                  return;
+                }
+
                 final optimisticMessage = {
                   "_id": DateTime.now().millisecondsSinceEpoch.toString(), // Geçici ID
                   "conversation_id": widget.conversationId,
@@ -374,35 +417,43 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   "message_content": text,
                   "reply_to": replyingTo != null ? replyingTo!['_id'] : null,
                   "createdAt": DateTime.now().toIso8601String(),
-  };
+                };
                 setState(() {
                   messages.add(optimisticMessage); // Mesajı listeye hemen bas
                   _messageController.clear();      // Yazı alanını sil
                   replyingTo = null;               // Cevaplama modundan çık
-  });
+                });
                 _scrollToBottom();
 
-              try{
-
-                final messageData = {
-                  "conversation_id": widget.conversationId,
-                  "sender_id": widget.myUserId,
-                  "receiver_id": widget.receiverId,
-                  "message_content": text,
-                  // Eğer bir mesaja cevap veriliyorsa (reply) onun ID'sini ekle
-                  "reply_to": optimisticMessage["reply_to"], 
-                };
+                try{
+                  final messageData = {
+                    "conversation_id": (activeConversationId == widget.receiverId) ? null : activeConversationId,
+                    "sender_id": widget.myUserId,
+                    "receiver_id": widget.receiverId,
+                    "message_content": text,
+                    // Eğer bir mesaja cevap veriliyorsa (reply) onun ID'sini ekle
+                    "reply_to": optimisticMessage["reply_to"], 
+                  };
 
       
                   // 3. ApiService üzerinden backend'e gönderiyoruz
-                  await ApiService.sendMessage(messageData);
+                  final dynamic response = await ApiService.sendMessage(messageData);
 
-                  // 5. Mesaj listesini anında yenile (yeni mesajı görmek için)
-                
-                } catch (e) {
-                  // Hata durumunda kullanıcıyı uyar
-                  ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("Failed to send message: $e")),
+                  // 3. KRİTİK NOKTA: Eğer gelen mesajın conversation_id'si bendekinden farklıysa
+                  // veya benimki boşsa, geçmişi çekmek için güncel ID'yi kullanmalıyız.
+                  if (response != null && response is Map && response['conversation_id'] != null) {
+                      String realId = response['conversation_id'];
+                      // Eğer şu anki conversationId boşsa mesajları tekrar çekerek senkronize et
+                      if (activeConversationId != realId) {
+                        setState(() => activeConversationId = realId);
+                        socket.emit('join_room', realId); // İlk mesajdan sonra odaya katıl
+                        fetchMessages();
+                      }
+                    }
+                  } catch (e) {
+                    // Hata durumunda kullanıcıyı uyar
+                    ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text("Failed to send message: $e")),
                   );
                 }
               },

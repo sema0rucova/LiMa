@@ -22,6 +22,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // Backend'den konuşma listesini çeken fonksiyon
   Future<void> fetchConversations() async {
+    print("DEBUG: Chat listesi isteniyor. MyUserId: ${widget.myUserId}");
     try {
       final response = await ApiService.getConversations(widget.myUserId);
       setState(() {
@@ -58,10 +59,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   itemBuilder: (context, index) {
                     final chat = conversations[index];
                     
+                    final participants = chat['participants'] as List;
+
                     // Backend'den gelen veride 'otherUser' bilgilerini buluyoruz
-                    final otherUser = chat['participants'].firstWhere(
+                    final otherUser = participants.firstWhere(
                       (p) => p['_id'] != widget.myUserId,
-                      orElse: () => {'username': 'Unknown', '_id': ''},
+                      orElse: () => participants[0],
                     );
 
                     return ListTile(

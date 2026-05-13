@@ -2,8 +2,26 @@ const express = require("express");
 const router = express.Router();
 const Message = require("../models/Message");
 const Conversation = require("../models/Conversation");
+const mongoose = require("mongoose");
 
-// 1. Belirli bir konuşmanın mesajlarını getir (Mesaj Geçmişi)
+// 1. Kullanıcının tüm konuşmalarını getir (Chat Listesi için)
+router.get("/conversations/:userId", async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    const conversations = await Conversation.find({
+      participants: { $in: [new mongoose.Types.ObjectId(userId)] }
+    })
+    .populate("participants", "username")
+    .sort({ updatedAt: -1 }); // En yeni mesaj en üste gelsin
+
+    res.json(conversations);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// --- SONRA GENEL ID ROTASINI YAZMALISIN ---
+// 2. Belirli bir konuşmanın mesajlarını getir (Mesaj Geçmişi)
 router.get("/:conversationId", async (req, res) => {
   try {
     const messages = await Message.find({ 
@@ -15,24 +33,12 @@ router.get("/:conversationId", async (req, res) => {
   }
 });
 
-// 2. Kullanıcının tüm konuşmalarını getir (Chat Listesi için)
-router.get("/conversations/:userId", async (req, res) => {
-  try {
-    const conversations = await Conversation.find({
-      participants: req.params.userId
-    }).populate("participants", "username"); 
-    res.json(conversations);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// 3. İki kullanıcı arasında konuşma ID'sini bul
+// 2. İki kullanıcı arasında konuşma ID'sini bul
 router.get("/find/:senderId/:receiverId", async (req, res) => {
   try {
     const { senderId, receiverId } = req.params;
     let conversation = await Conversation.findOne({
-      participants: { $all: [senderId, receiverId] }
+      participants: { $all: [new mongoose.Types.ObjectId(senderId), new mongoose.Types.ObjectId(receiverId)] }
     });
 
     if (conversation) {
@@ -45,6 +51,8 @@ router.get("/find/:senderId/:receiverId", async (req, res) => {
   }
 });
 
+
+
 // 4. Mesaj Gönder, Sohbet Oluştur ve Soket Yayını
 router.post("/send", async (req, res) => {
   try {
@@ -54,8 +62,7 @@ router.post("/send", async (req, res) => {
       receiver_id, 
       message_content, 
       correction, 
-      reply_to, // Burası eksikti, eklendi
-      original_message_id 
+      reply_to, // Burası eksikti, eklendi 
     } = req.body;
 
     // 1. Eksik Veri Kontrolü
@@ -72,41 +79,34 @@ router.post("/send", async (req, res) => {
 
     if (!conversation) {
       conversation = new Conversation({
-        participants: [sender_id, receiver_id]
-      });
+        participants: [sender_id, receiver_id],
+      })
+    }
+      
+      // Konuşmanın son mesajını ve zamanını güncelle
+      conversation.lastMessage = message_content;
+      conversation.updatedAt = new Date(); 
       await conversation.save();
-    }
 
-    // 3. Yeni mesaj nesnesini oluştur
-    const newMessage = new Message({
-      conversation_id: conversation._id, // Dinamik ID kullanıyoruz
-      sender_id,
-      message_content,
-      reply_to: reply_to || null,
-      correction: correction || null
-    });
+      // 2. Yeni mesajı oluştur ve kaydet
+      const newMessage = new Message({
+        conversation_id: conversation._id,
+        sender_id,
+        message_content,
+        reply_to: reply_to || null,
+        correction: correction || null
+      });
+      await newMessage.save();
 
-    // 4. Mesajı kaydet ve Konuşmayı (Chat Listesi için) güncelle
-    await newMessage.save();
-    
-    // lastMessage güncellemesi yaparken conversation._id kullanmak en garantisidir
-    await Conversation.findByIdAndUpdate(conversation._id, {
-      lastMessage: message_content,
-      updatedAt: Date.now()
-    });
+      // 3. Socket.io yayını (varsa)
+      const io = req.app.get("socketio");
+      if (io) {
+        io.to(conversation._id.toString()).emit("receive_message", newMessage);
+      }
 
-    // 5. SOKET İLE YAYINLA
-    const io = req.app.get("socketio");
-    if (io) {
-      io.to(conversation._id.toString()).emit("receive_message", newMessage);
-    }
-
-    res.status(201).json(newMessage);
-
+      res.status(201).json(newMessage);
   } catch (error) {
-    console.error("Mesaj Gönderme Hatası Detayı:", error);
     res.status(500).json({ 
-      message: "Sunucu tarafında bir hata oluştu.",
       error: error.message 
     });
   }

@@ -15,16 +15,34 @@ class ApiService {
   }
 
   // 2. Mesaj Gönder: Arkadaşının yapacağı ama senin Message modeline uygun yapı
-  static Future<void> sendMessage(Map<String, dynamic> messageData) async {
-    final response = await http.post(
+  static Future<Map<String, dynamic>?> sendMessage(Map<String, dynamic> messageData) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/messages/send'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode(messageData),
+      );
+      if (response.statusCode == 201) {
+        return json.decode(response.body);
+      } else {
+        throw Exception('Send Message Error: ${response.body}');
+      }
+    } catch (e) {
+      print("Network Error: $e");
+      return null; // Hata durumunda null dönebiliriz
+    }
+  }
+    /* final response = await http.post(
       Uri.parse('$baseUrl/messages/send'),
       headers: {"Content-Type": "application/json"},
       body: json.encode(messageData),
     );
-    if (response.statusCode != 201) {
-      throw Exception('Mesaj gönderilemedi');
+    if (response.statusCode == 201) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Failed to send message: ${response.body}');
     }
-  }
+  }*/
 
   static Future<List<dynamic>> getMessages(String conversationId) async {
     final response = await http.get(Uri.parse('$baseUrl/messages/$conversationId'));
