@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'user_card.dart';
 import 'profile_detail_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
+  final String myUserId; // Login ekranından gelen kullanıcı ID'si
   final String myNativeLanguage;
   final String myTargetLanguage;
 
   const DiscoverScreen({
     super.key, 
+    required this.myUserId, // Login'den gelen gerçek kullanıcı ID'si
     required this.myNativeLanguage, 
     required this.myTargetLanguage
   });
@@ -31,30 +34,22 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   Future<void> fetchAndMatchUsers() async {
     try {
-      final String apiUrl = 'http://10.0.2.2:5000/api/users/discover'; 
-      final response = await http.get(Uri.parse(apiUrl));
-
-      if (response.statusCode == 200) {
-        List fetchedUsers = json.decode(response.body);
-        
+        // Backend'deki akıllı eşleşme algoritmasını çağırıyoruz
+        // Buradaki 'myUserId' bilgisini Login ekranından HomeScreen'e taşımalısın
+        final users = await ApiService.getDiscover(widget.myUserId); 
+    
         if (mounted) {
           setState(() {
-            allUsers = fetchedUsers;
-            
-            // AKILLI EŞLEŞTİRME (Smart Matching)
-            matchedUsers = allUsers.where((user) {
-              return user['native_language'].toString().toLowerCase() == widget.myTargetLanguage.toLowerCase() &&
-                     user['target_language'].toString().toLowerCase() == widget.myNativeLanguage.toLowerCase();
-            }).toList();
-
+            matchedUsers = users; // Backend'den gelen 'results' listesi
             isLoading = false;
           });
         }
-      }
     } catch (e) {
       if (mounted) {
         setState(() => isLoading = false);
       }
+      // Hata durumunda kullanıcıya bilgi ver
+      debugPrint("Discover Hatası: $e");
     }
   }
 

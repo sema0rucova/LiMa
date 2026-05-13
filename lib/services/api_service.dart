@@ -1,0 +1,48 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+class ApiService {
+  static const String baseUrl = "http://localhost:5000"; 
+
+  // 1. Keşfet: Senin Core Logic'ini burada çağırıyoruz
+  static Future<List<dynamic>> getDiscover(String userId) async {
+    final response = await http.get(Uri.parse('$baseUrl/users/discover?userId=$userId'));
+    if (response.statusCode == 200) {
+      return json.decode(response.body)['results'];
+    } else {
+      throw Exception('Eşleşmeler yüklenemedi');
+    }
+  }
+
+  // 2. Mesaj Gönder: Arkadaşının yapacağı ama senin Message modeline uygun yapı
+  static Future<void> sendMessage(Map<String, dynamic> messageData) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/messages/send'),
+      headers: {"Content-Type": "application/json"},
+      body: json.encode(messageData),
+    );
+    if (response.statusCode != 201) {
+      throw Exception('Mesaj gönderilemedi');
+    }
+  }
+
+  static Future<List<dynamic>> getMessages(String conversationId) async {
+    final response = await http.get(Uri.parse('$baseUrl/messages/$conversationId'));
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      throw Exception('Mesajlar yüklenemedi');
+    }
+  }
+
+  static Future<void> signUp(Map<String, dynamic> userData) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/signup'), // Backend'deki doğru route neyse onu yazmalısın
+      headers: {"Content-Type": "application/json"},
+      body: json.encode(userData),
+    );
+    if (response.statusCode != 201) {
+      throw Exception('Kayıt başarısız: ${response.body}');
+    }
+  }
+}

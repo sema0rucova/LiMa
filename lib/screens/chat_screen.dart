@@ -6,11 +6,18 @@ class ChatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Şimdilik örnek veri, arkadaşınla bağlayınca burası API'den gelecek
+    // Veritabanındaki gerçek verilere (Ahmet ve John) göre güncellendi
     final List<Map<String, String>> conversations = [
-      {"name": "Rojina", "lastMessage": "How are you?", "conversationId": "1"},
-      {"name": "Sama", "lastMessage": "See you soon!", "conversationId": "2"},
+      {
+        "name": "John", 
+        "lastMessage": "I go to school", // Messages koleksiyonundaki içerik
+        "conversationId": "69ffaa9f7ea6feb52e6a949c", // Conversations koleksiyonundaki _id
+        "receiverId": "69f8affc2cf8fbca9d3ca212f6"    // John kullanıcısının _id değeri
+      },
     ];
+
+    // Ahmet'in (Senin) ID'n - Users koleksiyonundan
+    const String myCurrentUserId = "69f8ffb4c8fbca9d3ca212f4";
 
     return Scaffold(
       appBar: AppBar(
@@ -36,6 +43,8 @@ class ChatScreen extends StatelessWidget {
                   builder: (context) => ChatDetailScreen(
                     userName: chat['name']!,
                     conversationId: chat['conversationId']!,
+                    myUserId: "65f123abc456def789012345", // Ahmet'in ID'si (Postman'den aldığın)
+                    receiverId: chat['receiverId']!, // Listeden gelen alıcı ID'si
                   ),
                 ),
               );

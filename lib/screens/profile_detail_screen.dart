@@ -49,7 +49,9 @@ class ProfileDetailScreen extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => ChatDetailScreen(
                       userName: user['username'],
-                      conversationId: user['_id'] ?? "new_conv", // Backend'den gelen ID
+                      conversationId: user['_id'] ?? "new_conv", // Yeni sohbet için
+                      myUserId: "65f123abc456def789012345", // Ahmet'in ID'si
+                      receiverId: user['_id'], // Profilin sahibi alıcıdır
                     ),
                   ),
                 );

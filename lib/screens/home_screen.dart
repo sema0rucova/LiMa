@@ -35,20 +35,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     // DOĞRU HALİ (const kelimesini kaldır):
-final List<Widget> screens = [
-  ChatScreen(),      // const silindi
-  // HomeScreen.dart içinde:
-DiscoverScreen(
-  myNativeLanguage: widget.nativeLanguage,
-  myTargetLanguage: widget.targetLanguage,
-),
-  ProfileScreen(
-    username: widget.username,
-    nativeLanguage: widget.nativeLanguage,
-    targetLanguage: widget.targetLanguage,
-    targetLanguageLevel: widget.targetLanguageLevel,
-  ),
-];
+    final List<Widget> screens = [
+      ChatScreen(),      // const silindi
+      // HomeScreen.dart içinde:
+      DiscoverScreen(
+        myUserId: "69f8ffb4c8fbca9d3ca212f4", // Test için Ahmet'in MongoDB ID'si kullanıldı
+        myNativeLanguage: widget.nativeLanguage,
+        myTargetLanguage: widget.targetLanguage,
+      ),
+      ProfileScreen(
+        username: widget.username,
+        nativeLanguage: widget.nativeLanguage,
+        targetLanguage: widget.targetLanguage,
+        targetLanguageLevel: widget.targetLanguageLevel,
+      ),
+    ];
 
     return Scaffold(
       body: SafeArea(

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'profile_screen.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
-import 'home_screen.dart';
+import '../services/api_service.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -154,10 +154,10 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  void handleSignup() {
-    setState(() {
-      showSelectionErrors = true;
-    });
+  bool isLoading = false;
+
+  Future<void> handleSignup() async {
+    setState(() => isLoading = true); // Yükleniyor...
 
     final isFormValid = _formKey.currentState!.validate();
 
@@ -166,10 +166,12 @@ class _SignupScreenState extends State<SignupScreen> {
         selectedTargetLanguageLevel != null;
 
     if (!isFormValid || !areSelectionsValid) {
+      setState(() => isLoading = false);
       return;
     }
 
     if (selectedNativeLanguage == selectedTargetLanguage) {
+      setState(() => isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -179,19 +181,41 @@ class _SignupScreenState extends State<SignupScreen> {
       );
       return;
     }
+
+    try {
+      // 1. Verileri bir harita (Map) yapısında hazırla
+      final userData = {
+        "username": usernameController.text.trim(),
+        "email": emailController.text.trim(),
+        "password": passwordController.text, // Backend'de User modelindeki alanlarla aynı olmalı
+        "native_language": selectedNativeLanguage,
+        "target_language": selectedTargetLanguage,
+        "target_language_level": selectedTargetLanguageLevel,
+      };
+
+      // 2. ApiService üzerinden backend'e gönder
+      await ApiService.signUp(userData);
+
+      // 3. Başarılıysa ana ekrana yönlendir
+      if (!mounted) return;
     
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => HomeScreen(
-          initialIndex: 2,
-          username: usernameController.text.trim(),
-          nativeLanguage: selectedNativeLanguage!,
-          targetLanguage: selectedTargetLanguage!,
-          targetLanguageLevel: selectedTargetLanguageLevel!,
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+            builder: (context) => const LoginScreen(),
         ),
-      ),
-    );
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Account created successfully! Please login.')),
+      );
+  } catch (e) {
+      setState(() => isLoading = false); // Hata olursa yüklemeyi durdur
+      // Hata durumunda kullanıcıya göster
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Hata: $e')),
+      );
+    }
   }
 
   Widget buildLabel(String text) {
@@ -222,7 +246,7 @@ class _SignupScreenState extends State<SignupScreen> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
-      autovalidateMode: AutovalidateMode.disabled,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       decoration: InputDecoration(
         hintText: hintText,
         filled: true,
@@ -423,8 +447,11 @@ class _SignupScreenState extends State<SignupScreen> {
                     if (value == null || value.trim().isEmpty) {
                       return 'Email is required';
                     }
-                    if (!RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$')
-                        .hasMatch(value.trim())) {
+
+                    // Düzenli ifade (Regex) kontrolü
+                    final emailRegex = RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$');
+                    
+                    if (!emailRegex.hasMatch(value.trim())){
                       return 'Please enter a valid email address';
                     }
                     return null;
@@ -452,6 +479,9 @@ class _SignupScreenState extends State<SignupScreen> {
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Password is required';
+                    }
+                    if (value.length < 6) {
+                      return 'Password must be at least 6 characters long'; // 6 karakterden azsa
                     }
                     return null;
                   },
@@ -535,14 +565,24 @@ class _SignupScreenState extends State<SignupScreen> {
                   width: double.infinity,
                   height: 55,
                   child: ElevatedButton(
-                    onPressed: handleSignup,
+                    onPressed: isLoading ? null : handleSignup,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.black,
+                      disabledBackgroundColor: Colors.grey.shade800, // Devre dışıyken renk
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child: isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                    : const Text(
                       'Create Account',
                       style: TextStyle(
                         fontSize: 16,

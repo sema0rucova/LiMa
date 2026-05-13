@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'dart:convert'; // JSON dönüşümü için
+import 'package:http/http.dart' as http;
+import '../services/api_service.dart'; // ApiService dosya yolum
 
 class ChatDetailScreen extends StatefulWidget {
   final String userName;
   final String conversationId;
+  final String myUserId;      // Benim MongoDB ID'm
+  final String receiverId;    // Diğer kullanıcının MongoDB ID'si
 
   const ChatDetailScreen({
     super.key,
     required this.userName,
     required this.conversationId,
+    required this.myUserId,
+    required this.receiverId,
   });
 
   @override
@@ -16,11 +23,48 @@ class ChatDetailScreen extends StatefulWidget {
 
 class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   
-  List messages = [
-    {"sender_id": "other", "message_content": "Hello! How can I help you?", "reply_to": null, "correction": null},
-    {"sender_id": "me", "message_content": "I want to practice English.", "reply_to": null, "correction": "I would like to practice English."},
-  ];
+  // 1. ADIM: Sabit listeyi boş bir listeye çeviriyoruz
+  List messages = []; 
+  bool isLoading = true;
+
+  // 2. ADIM: initState içinde veriyi çağırma
+  @override
+  void initState() {
+    super.initState();
+    fetchMessages();
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose(); // Bellek yönetimi için önemli
+    super.dispose();
+  }
+
+  // 3. ADIM: Backend'den veriyi çeken fonksiyon
+  Future<void> fetchMessages() async {
+    try {
+      // Daha önce oluşturduğumuz ApiService'i kullanıyoruz
+      final data = await ApiService.getMessages(widget.conversationId);
+      if (mounted) {
+        setState(() {
+          messages = data;
+          isLoading = false;
+        });
+
+        // Veri başarıyla yüklendikten sonra aşağı kaydır
+        // WidgetsBinding, arayüz çizildikten sonra kaydırma işlemini yapar
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+      debugPrint("Error loading messages: $e");
+    }
+  }
 
   Map<String, dynamic>? replyingTo;
 
@@ -60,19 +104,61 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   void _showCorrectionDialog(Map<String, dynamic> msg) {
     TextEditingController c = TextEditingController();
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text("Suggest Correction"),
-        content: TextField(
-          controller: c,
-          decoration: const InputDecoration(hintText: "Correct version..."),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("Original: ${msg['message_content']}", 
+                 style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: c,
+              decoration: const InputDecoration(
+                hintText: "Enter the correct version...",
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          TextButton(
+            onPressed: () => Navigator.pop(context), 
+            child: const Text("Cancel")
+          ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
+            onPressed: () async {
+              if (c.text.trim().isEmpty) return;
+
+              // Backend'e gidecek veri paketi
+              final correctionData = {
+                "conversation_id": widget.conversationId,
+                "sender_id": widget.myUserId,
+                "receiver_id": widget.receiverId,
+                "message_content": msg['message_content'], // Hatalı mesaj
+                "correction": c.text, // Senin önerdiğin doğru versiyon
+              };
+
+              try {
+                // Mesaj gönderme API'sini kullanıyoruz (Backend correction alanını görünce özel işler)
+                await ApiService.sendMessage(correctionData);
+              
+                if (mounted) {
+                  Navigator.pop(context); // Diyaloğu kapat
+                  fetchMessages(); // Ekranı yenile
+                }
+              } catch (e) {
+                debugPrint("Error sending correction: $e");
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Failed to send correction")),
+                  );
+                }
+              }
             },
             child: const Text("Submit"),
           )
@@ -98,6 +184,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     );
   }
 
+  void _scrollToBottom() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -110,14 +206,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              itemCount: messages.length,
-              itemBuilder: (context, index) {
-                final msg = messages[index];
-                bool isMe = msg['sender_id'] == "me"; 
-                return _buildBubble(msg, isMe);
-              },
-            ),
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator()) // Veri gelirken dönen ikon
+              : messages.isEmpty
+                ? const Center(child: Text("No messages yet. Send the first one!"))
+                : ListView.builder( 
+                  controller: _scrollController,
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final msg = messages[index];
+                    // Backend'den gelen sender_id ile benim myUserID'nin eşleşip eşleşmediğine bakıyorum
+                    bool isMe = msg['sender_id'] == widget.myUserId; 
+                    return _buildBubble(msg, isMe);
+                  },
+                ),
           ),
           if (replyingTo != null) _buildReplyPreview(),
           _buildInput(),
@@ -223,9 +325,36 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             backgroundColor: const Color(0xFF4A90E2),
             child: IconButton(
               icon: const Icon(Icons.send, color: Colors.white),
-              onPressed: () {
-                setState(() => replyingTo = null);
-                _messageController.clear();
+              onPressed: () async {
+                // 1. Boş mesaj kontrolü
+                if (_messageController.text.trim().isEmpty) return;
+
+                // 2. Mesaj verisi hazırlanması
+                final messageData = {
+                  "conversation_id": widget.conversationId,
+                  "sender_id": widget.myUserId,
+                  "receiver_id": widget.receiverId,
+                  "message_content": _messageController.text,
+                  // Eğer bir mesaja cevap veriliyorsa (reply) onun ID'sini ekle
+                  "reply_to": replyingTo != null ? replyingTo!['_id'] : null, 
+                };
+
+                try {
+                  // 3. ApiService üzerinden backend'e gönderiyoruz
+                  await ApiService.sendMessage(messageData);
+
+                  // 4. Gönderim başarılıysa arayüzü temizle
+                  _messageController.clear();
+                  setState(() => replyingTo = null);
+
+                  // 5. Mesaj listesini anında yenile (yeni mesajı görmek için)
+                  fetchMessages(); 
+                } catch (e) {
+                  // Hata durumunda kullanıcıyı uyar
+                  ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text("Failed to send message: $e")),
+                  );
+                }
               },
             ),
           ),
