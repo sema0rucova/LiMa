@@ -71,7 +71,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => ProfileDetailScreen(user: matchedUsers[index])),
+                          MaterialPageRoute(
+                            builder: (context) => ProfileDetailScreen(
+                            user: matchedUsers[index],
+                            myUserId: widget.myUserId, // Kendi ID'ni (Joe'nun ID'si) buraya ekle
+                          ),
+                          ),
                         );
                       },
                     );

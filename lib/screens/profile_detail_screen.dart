@@ -3,8 +3,9 @@ import 'chat_detail_screen.dart'; // Mesajlaşma sayfasına gitmek için gerekli
 
 class ProfileDetailScreen extends StatelessWidget {
   final Map<String, dynamic> user;
-
-  const ProfileDetailScreen({super.key, required this.user});
+  final String myUserId; // Kendi kullanıcı ID'si
+  
+  const ProfileDetailScreen({super.key, required this.user, required this.myUserId});
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +50,8 @@ class ProfileDetailScreen extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => ChatDetailScreen(
                       userName: user['username'],
-                      conversationId: user['_id'] ?? "new_conv", // Yeni sohbet için
-                      myUserId: "65f123abc456def789012345", // Ahmet'in ID'si
+                      conversationId: user['_id'], // Yeni sohbet için
+                      myUserId: myUserId, 
                       receiverId: user['_id'], // Profilin sahibi alıcıdır
                     ),
                   ),
