@@ -7,15 +7,17 @@ class ProfileScreen extends StatefulWidget {
   final String username;
   final String nativeLanguage;
   final String targetLanguage;
-  final String targetLanguageLevel;
+  String targetLanguageLevel;
+  final Function(String newLevel) onLevelChanged;
 
-  const ProfileScreen({
+  ProfileScreen({
     super.key,
     required this.userId,
     required this.username,
     required this.nativeLanguage,
     required this.targetLanguage,
     required this.targetLanguageLevel,
+    required this.onLevelChanged,
   });
 
   @override
@@ -94,7 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius: BorderRadius.circular(2),
                 ),
             );
-    }),
+        }),
     );
   }
 
@@ -244,7 +246,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context, tempLevel),
+              onPressed: () async {
+                // BACKEND ÇAĞRISI BURADA YAPILIYOR
+                bool success = await ApiService.updateTargetLanguageLevel(widget.userId, tempLevel);
+                if (success) {
+                  Navigator.pop(context, tempLevel); // Başarılıysa yeni seviyeyi geri döndür
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Failed to update on server")),
+                  );
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.black,
               ),
@@ -261,7 +273,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (result != null) {
       setState(() {
         targetLanguageLevel = result;
+        widget.targetLanguageLevel = result;
       });
+      
+      // Ana sayfaya haber ver:
+      widget.onLevelChanged(result);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Saved successfully')),
@@ -269,78 +285,185 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> changePasswordDialog() async {
+  void _showChangePasswordBottomSheet() {
+    final formKey = GlobalKey<FormState>();
+    final oldPasswordController = TextEditingController();
     final newPasswordController = TextEditingController();
     final verifyPasswordController = TextEditingController();
+    
+    bool isPasswordVisible = true;
 
-    final result = await showDialog<bool>(
+    showModalBottomSheet(
       context: context,
+      isScrollControlled: true, // Klavyenin içeriği yukarı itebilmesi için şart
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (context) {
-        return AlertDialog(
-          title: const Text('Change Password'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: newPasswordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: 'New password',
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
+        return StatefulBuilder(
+          builder: (context, setBottomSheetState) {
+            return Padding(
+              // Klavye açıldığında içeriğin klavyenin üstünde kalmasını sağlar
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Change Password',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      controller: oldPasswordController,
+                      obscureText: !isPasswordVisible,
+                      decoration: InputDecoration(
+                        hintText: 'Current password',
+                        filled: true,
+                        fillColor: Colors.grey.shade100,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                    
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          isPasswordVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          color: Colors.grey,
+                        ),
+                        onPressed: () {
+                          setBottomSheetState(() {
+                            isPasswordVisible = !isPasswordVisible;
+                          });
+                        },
+                      ),
+                    ),
+                    // Alanın altındaki uyarı mesajı buradaki validator ile tetiklenir:
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Current password is required";
+                      }
+                      return null;
+                    },
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: verifyPasswordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: 'Verify password',
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: newPasswordController,
+                    obscureText: !isPasswordVisible,
+                    decoration: InputDecoration(
+                      hintText: 'New password',
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "New password is required";
+                      }
+                      if (value.trim().length < 6) {
+                        return "Password must be at least 6 characters long";
+                      }
+                      if (value.trim() == oldPasswordController.text.trim()) {
+                        return "New password cannot be the same as current password";
+                      }
+                      return null;
+                    },
                   ),
-                ),
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    controller: verifyPasswordController,
+                    obscureText: !isPasswordVisible,
+                    decoration: InputDecoration(
+                      hintText: 'Verify new password',
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return "Please verify your new password";
+                      }
+                      if (value.trim() != newPasswordController.text.trim()) {
+                        return "Passwords do not match";
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            // Save butonuna basılınca formKey üzerindeki tüm validator'ları tetikler
+                            if (formKey.currentState!.validate()) {
+                              String oldPass = oldPasswordController.text.trim();
+                              String newPass = newPasswordController.text.trim();
+
+                              final response = await ApiService.changePassword(widget.userId, oldPass, newPass);
+
+                              if (response['success'] == true) {
+                                Navigator.pop(context); // Bottom sheet'i kapat
+                                _showCustomSnackBar("Password updated successfully!", isError: false);
+                              } else {
+                                // Eğer yanlış mevcut şifre gibi backend'den hata dönerse bottom sheet kapanmadan önce SnackBar yerine diyalog üstünde de gösterebiliriz, ya da kapatıp gösterebiliriz:
+                                Navigator.pop(context);
+                                _showCustomSnackBar(response['message'] ?? 'Failed to update password', isError: true);
+                              }
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black,
+                            minimumSize: const Size(double.infinity, 50),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          child: const Text('Save', style: TextStyle(color: Colors.white)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
             ),
-            ElevatedButton(
-              onPressed: () {
-                if (newPasswordController.text.isNotEmpty &&
-                    newPasswordController.text ==
-                        verifyPasswordController.text) {
-                  Navigator.pop(context, true);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-              ),
-              child: const Text(
-                'Save',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
+          );
+          },
         );
       },
     );
-
-    if (result == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saved successfully')),
-      );
-    }
   }
 
   Future<void> showLogoutDialog() async {
@@ -382,6 +505,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         builder: (context) => const LoginScreen(),
       ),
       (route) => false,
+    );
+  }
+
+  void _showCustomSnackBar(String message, {required bool isError}) {
+    ScaffoldMessenger.of(context).removeCurrentSnackBar(); // Varsa eski uyarımı temizle
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              isError ? Icons.error_outline : Icons.check_circle_outline,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: isError ? Colors.redAccent.shade400 : Colors.green.shade600,
+        behavior: SnackBarBehavior.floating, // Havada asılı durmasını sağlar
+        margin: const EdgeInsets.all(16), // Kenarlardan boşluk vererek oval kart yapar
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 3),
+      ),
     );
   }
 
@@ -433,7 +584,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 6),
             InkWell(
-              onTap: changePasswordDialog,
+              onTap: _showChangePasswordBottomSheet,
               borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),

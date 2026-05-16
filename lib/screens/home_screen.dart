@@ -27,21 +27,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late int selectedIndex;
+  late String currentTargetLanguageLevel;
 
   @override
   void initState() {
     super.initState();
     selectedIndex = widget.initialIndex;
+    currentTargetLanguageLevel = widget.targetLanguageLevel;
   }
 
   @override
   Widget build(BuildContext context) {
     // DOĞRU HALİ (const kelimesini kaldır):
     final List<Widget> screens = [
-      ChatScreen(
-        myUserId: widget.userId
-        ),      // const silindi
-      // HomeScreen.dart içinde:
+      ChatScreen(myUserId: widget.userId),
       DiscoverScreen(
         myUserId: widget.userId,
         myNativeLanguage: widget.nativeLanguage,
@@ -52,7 +51,13 @@ class _HomeScreenState extends State<HomeScreen> {
         username: widget.username,
         nativeLanguage: widget.nativeLanguage,
         targetLanguage: widget.targetLanguage,
-        targetLanguageLevel: widget.targetLanguageLevel,
+        targetLanguageLevel: currentTargetLanguageLevel,
+        // Callback fonksiyonu
+        onLevelChanged: (newLevel) {
+          setState(() {
+            currentTargetLanguageLevel = newLevel; // Ana ekranın state'ini güncelle
+          });
+        },
       ),
     ];
 

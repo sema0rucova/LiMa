@@ -87,4 +87,65 @@ router.patch("/update-username/:id", async (req, res) => {
   }
 });
 
+// KULLANICI DİL SEVİYESİ GÜNCELLEME (Target Language Level update) rotası
+router.patch("/update-level/:id", async (req, res) => {
+  try {
+    const { target_language_level } = req.body; // Flutter'dan gelen yeni seviye
+    const userId = req.params.id;               // URL'den gelen kullanıcı ID'si
+
+    // User.js modelindeki enum kontrolü: ["Beginner", "Intermediate", "Advanced", "Fluent"]
+    // Gelen değerin geçerli olup olmadığını kontrol et
+    const validLevels = ["Beginner", "Intermediate", "Advanced", "Fluent"];
+    if (!validLevels.includes(target_language_level)) {
+      return res.status(400).json({ error: "Invalid language level value" });
+    }
+
+    // Veritabanında güncelleme işlemini yap
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { target_language_level: target_language_level },
+      { new: true } // Güncellenmiş dökümanı geri dön
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    res.status(200).json({ 
+      message: "Language level updated successfully", 
+      user: updatedUser 
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Update failed: " + error.message });
+  }
+});
+
+// ŞİFRE GÜNCELLEME (Change Password) rotası
+router.patch("/change-password/:id", async (req, res) => {
+  try {
+    const { oldPassword, newPassword } = req.body; // Flutter'dan gelen şifreler
+    const userId = req.params.id;                  // URL'den gelen kullanıcı ID'si
+
+    // 1. Kullanıcıyı veritabanında bul
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // 2. Eski şifre doğru mu kontrol et
+    // (İleride bcrypt kullanırsan burayı bcrypt.compare ile değiştirmelisin)
+    if (user.password !== oldPassword) {
+      return res.status(401).json({ error: "Current password is incorrect" });
+    }
+
+    // 3. Yeni şifreyi güncelle ve kaydet
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({ message: "Password changed successfully" });
+  } catch (error) {
+    res.status(500).json({ error: "Password update failed: " + error.message });
+  }
+});
+
 module.exports = router;

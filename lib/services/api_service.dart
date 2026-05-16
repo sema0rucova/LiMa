@@ -101,6 +101,43 @@ class ApiService {
     }
   }
 
+  static Future<bool> updateTargetLanguageLevel(String userId, String newLevel) async {
+    try {
+      final response = await http.patch(
+        Uri.parse('$baseUrl/auth/update-level/$userId'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({"target_language_level": newLevel}),
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print("Update Level Error: $e");
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>> changePassword(String userId, String oldPassword, String newPassword) async {
+    try {
+      final response = await http.patch(
+        Uri.parse('$baseUrl/auth/change-password/$userId'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({
+          "oldPassword": oldPassword,
+          "newPassword": newPassword,
+        }),
+      );
+
+      // Backend'den gelen cevabı map olarak dönüyorum ki hata mesajlarını arayüzde gösterebileyim
+      return {
+        "success": response.statusCode == 200,
+        "message": json.decode(response.body)['error'] ?? json.decode(response.body)['message'] ?? ''
+      };
+    } catch (e) {
+      print("Change Password Error: $e");
+      return {"success": false, "message": "Network error occurred."};
+    }
+  }
+
   static Future<String?> findConversation(String myId, String otherId) async {
     final response = await http.get(Uri.parse("$baseUrl/messages/find/$myId/$otherId"));
     if (response.statusCode == 200) {
@@ -114,12 +151,12 @@ class ApiService {
     final response = await http.get(
       Uri.parse('$baseUrl/messages/conversations/$userId'),
       headers: {"Content-Type": "application/json"},
-  );
+    );
 
     if (response.statusCode == 200) {
       return json.decode(response.body);
-  }   else {
+    } else {
       throw Exception('Konuşmalar yüklenemedi');
+    }
   }
-}
 }
