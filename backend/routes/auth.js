@@ -148,4 +148,62 @@ router.patch("/change-password/:id", async (req, res) => {
   }
 });
 
+// Kullanıcı Engelleme Rotası
+router.post("/block", async (req, res) => {
+  try {
+    const { userId, blockId } = req.body; // userId: engelleyen, blockId: engellenen
+
+    await User.findByIdAndUpdate(userId, {
+      $addToSet: { blockedUsers: blockId } // $addToSet tekrar eklenmesini önler
+    });
+
+    res.status(200).json({ message: "Kullanıcı başarıyla engellendi." });
+  } catch (error) {
+    res.status(500).json({ error: "Engelleme sırasında hata oluştu." });
+  }
+});
+
+
+// İki kullanıcı arasındaki engelleme durumunu kontrol et
+router.get("/check-block/:myId/:otherId", async (req, res) => {
+  try {
+    const { myId, otherId } = req.params;
+
+    // Her iki kullanıcıyı da veritabanından çekiyoruz
+    const me = await User.findById(myId);
+    const other = await User.findById(otherId);
+
+    // Kullanıcılar bulunamazsa hata dön (çökme önleyici)
+    if (!me || !other) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // ÇİFT TARAFLI KONTROL: 
+    // 1. Ben onu engelledim mi? 
+    // 2. O beni engelledi mi?
+    const iBlockedHim = me.blockedUsers?.some(id => id.toString() === otherId.toString()) || false;
+    const heBlockedMe = other.blockedUsers?.some(id => id.toString() === myId.toString()) || false;
+
+    // Eğer taraflardan biri diğerini engellediyse sonuç 'true' döner
+    res.status(200).json({ isBlocked: iBlockedHim || heBlockedMe });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
+  // Unblock User Rotası
+router.post("/unblock", async (req, res) => {
+  try {
+    const { userId, unblockId } = req.body;
+
+    await User.findByIdAndUpdate(userId, {
+      $pull: { blockedUsers: unblockId } // Listeden ID'yi çıkarır
+    });
+
+    res.status(200).json({ message: "User unblocked successfully." });
+  } catch (error) {
+    res.status(500).json({ error: "Unblock failed." });
+  }
+});
 module.exports = router;

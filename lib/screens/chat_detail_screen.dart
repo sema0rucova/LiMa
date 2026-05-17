@@ -9,6 +9,7 @@ class ChatDetailScreen extends StatefulWidget {
   final String conversationId;
   final String myUserId;      // Benim MongoDB ID'm
   final String receiverId;    // Diğer kullanıcının MongoDB ID'si
+  
 
   const ChatDetailScreen({
     super.key,
@@ -33,18 +34,45 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   String? activeConversationId;
 
+  bool isBlocked = false;
+
   // 2. ADIM: initState içinde veriyi çağırma
   @override
   void initState() {
     super.initState();
-    if (widget.conversationId == widget.receiverId) {
-      _lookupConversationId();
-    } else {
-      activeConversationId = widget.conversationId;
-      fetchMessages();
-    }
-    initSocket();
+    // 1. YENİ: Sayfa açılır açılmaz engelleme durumunu kontrol et
+     _loadBlockStatus(); 
+
+  //  konuşma ID kontrol mantığın
+     if (widget.conversationId == widget.receiverId) {
+    // Eğer ID'ler aynıysa (yeni bir sohbet başlatılıyorsa) ID'yi bul
+       _lookupConversationId();
+  }    else {
+    // Mevcut bir sohbet ise ID'yi ata ve mesajları getir
+       activeConversationId = widget.conversationId;
+       fetchMessages();
   }
+
+  // Socket bağlantısını başlat
+  initSocket();
+}
+
+  
+  Future<void> _loadBlockStatus() async {
+    try {
+      // ApiService üzerinden backend'e soruyoruz
+      bool status = await ApiService.checkBlockStatus(widget.myUserId, widget.receiverId);
+      
+      if (mounted) {
+        setState(() {
+          isBlocked = status; // Gelen cevaba göre arayüzü (isBlocked) güncelle
+        });
+      }
+    } catch (e) {
+      debugPrint("Error loading block status: $e");
+    }
+  }
+
 
   // Yeni fonksiyon: Gerçek ID'yi bulur
   Future<void> _lookupConversationId() async {
@@ -268,6 +296,26 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 1,
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'block') {
+                _showBlockConfirmDialog(); 
+              }
+            },
+            itemBuilder: (BuildContext context) {
+              return [
+                const PopupMenuItem<String>(
+                  value: 'block',
+                  child: Text(
+                    'Block User', 
+                    style: TextStyle(color: Colors.red),
+                  ),
+                ),
+              ];
+            },
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -287,9 +335,43 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   },
                 ),
           ),
-          if (replyingTo != null) _buildReplyPreview(),
-          _buildInput(),
-        ],
+          if (isBlocked)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
+              color: Colors.grey[100],
+              child: Column( // Alt alta daha şık durur
+                children: [
+                  const Text(
+                    "You cannot send messages to this user.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () async {
+                      // Unblock işlemini başlat
+                      bool success = await ApiService.unblockUser(widget.myUserId, widget.receiverId);
+                      if (success) {
+                        setState(() {
+                          isBlocked = false; // Arayüzü anında aç
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("User unblocked.")),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.lock_open, size: 18, color: Colors.blue),
+                    label: const Text("Unblock User", style: TextStyle(color: Colors.blue)),
+                  ),
+                ],
+              ),
+            )
+          else ... [
+            if (replyingTo != null) _buildReplyPreview(),
+            _buildInput(),  
+        ], 
+      ],
       ),
     );
   }
@@ -365,6 +447,43 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           )
         ],
       ),
+    );
+  }
+
+  void _showBlockConfirmDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text("Block User"),
+          content: Text("Are you sure you want to block ${widget.userName}? You will no longer be able to exchange messages."),
+          actions: [
+            TextButton(
+              child: const Text("Cancel"),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text("Block", style: TextStyle(color: Colors.white)),
+              onPressed: () async {
+                // Burada API servisini çağırıyoruz
+                bool success = await ApiService.blockUser(widget.myUserId, widget.receiverId);
+                
+                if (success) {
+                  setState(() {
+                    isBlocked = true; // Arayüzü anında güncellemek için kritik satır
+    });
+                  Navigator.of(context).pop(); // Diyaloğu kapat
+                  Navigator.of(context).pop(); // Sohbetten çıkar (isteğe bağlı)
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("User has been blocked.")),
+                  );
+                }
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 

@@ -25,7 +25,7 @@ router.get("/discover", async (req, res) => {
 
     // 3. SAĞLAM MATCH LOGIC (Core Logic):
     const matches = await User.find({
-      _id: { $ne: userId }, 
+      _id: { $ne: userId ,$nin: me.blockedUsers }, 
       native_language: me.target_language,
       target_language: me.native_language
     })

@@ -159,4 +159,55 @@ class ApiService {
       throw Exception('Konuşmalar yüklenemedi');
     }
   }
+
+
+  static Future<bool> blockUser(String myUserId, String blockUserId) async {
+  try {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/block'),
+      headers: {"Content-Type": "application/json"},
+      body: json.encode({
+        "userId": myUserId,
+        "blockId": blockUserId,
+      }),
+    );
+    return response.statusCode == 200;
+  } catch (e) {
+    print("Block Error: $e");
+    return false;
+  }
+}
+   
+
+   static Future<bool> checkBlockStatus(String myId, String otherId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/auth/check-block/$myId/$otherId'),
+    );
+      if (response.statusCode == 200) {
+        return json.decode(response.body)['isBlocked'] ?? false;
+    }
+      return false;
+  }   catch (e) {
+      print("Check Block Error: $e");
+      return false;
+  }
+}
+
+   static Future<bool> unblockUser(String myUserId, String unblockUserId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/unblock'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({
+          "userId": myUserId,
+          "unblockId": unblockUserId,
+      }),
+    );
+      return response.statusCode == 200;
+  }   catch (e) {
+      print("Unblock Error: $e");
+      return false;
+  }
+} 
 }

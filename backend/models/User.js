@@ -14,7 +14,8 @@ const userSchema = new mongoose.Schema({
     type: String, 
     required: true,
     enum: ["Beginner", "Intermediate", "Advanced", "Fluent"] // SDD 5.1 Standartları
-  }
+  },
+  blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }]
 }, { timestamps: true });
 
 // SORGÜ OPTİMİZASYONU: Keşfetme hızını artırmak için indeks

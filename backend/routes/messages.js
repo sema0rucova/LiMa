@@ -71,6 +71,22 @@ router.post("/send", async (req, res) => {
         message: "Eksik bilgi gönderildi. sender_id, receiver_id ve message_content zorunludur." 
       });
     }
+    // ENGELLEME KONTROLÜ 
+    // Mesajı işleme almadan önce kullanıcıların birbirini engelleyip engellemediğine bakıyoruz
+    const receiver = await User.findById(receiver_id);
+    const sender = await User.findById(sender_id);
+
+    if (!receiver || !sender) {
+      return res.status(404).json({ message: "User not found." });
+    }
+    const isSenderBlockedByReceiver = receiver.blockedUsers.some(id => id.toString() === sender_id.toString());
+    const isReceiverBlockedBySender = sender.blockedUsers.some(id => id.toString() === receiver_id.toString());
+    // Eğer alıcı göndereni engellediyse VEYA gönderen alıcıyı engellediyse mesajı engelle
+    if (isSenderBlockedByReceiver || isReceiverBlockedBySender) {
+      return res.status(403).json({ 
+      error: "Message failed. This conversation is blocked." 
+  });
+}
 
     // 2. Sohbeti bul veya oluştur
     let conversation = await Conversation.findOne({
