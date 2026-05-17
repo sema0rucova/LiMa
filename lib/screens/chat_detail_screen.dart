@@ -25,6 +25,7 @@ class ChatDetailScreen extends StatefulWidget {
 }
 
 class _ChatDetailScreenState extends State<ChatDetailScreen> {
+  Map<String, dynamic>? replyingTo; // Yanıtlanan mesajı tutar
   late IO.Socket socket;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -160,7 +161,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     }
   }
 
-  Map<String, dynamic>? replyingTo;
+
 
 
 
@@ -227,6 +228,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     ),
       builder: (context) => Wrap(
         children: [
+          // Yanıtla Seçeneği (Herkes için geçerli)
+          ListTile(
+            leading: const Icon(Icons.reply, color: Colors.blue),
+            title: const Text('Reply'),
+            onTap: () {
+              Navigator.pop(context);
+              setState(() {
+                replyingTo = msg; // Yanıtlanacak mesajı seç
+            });
+          },
+        ),
         // Sadece karşı tarafın mesajıysa "Suggest Correction" seçeneğini göster
           if (!isMyMessage)
             ListTile(
@@ -329,6 +341,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   },
                 ),
           ),
+          if (replyingTo != null) _buildReplyPreview(),
+
           if (isBlocked)
             Container(
               width: double.infinity,
@@ -370,45 +384,108 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   Widget _buildBubble(Map<String, dynamic> msg, bool isMe) {
-  return Align(
-    alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-    child: Column(
-      crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: [
-        // MESAJ BALONU (Sadece GestureDetector var, tertemiz!)
-        GestureDetector(
-          onLongPress: () {
-            // Kreatif Dokunuş: Hafif bir titreşim veriyoruz
-            HapticFeedback.lightImpact(); 
-            _showActionMenu(msg);
+    final replyData = msg['reply_to'];
+    bool hasReply = replyData != null;
+
+  // --- BURAYA EKLEDİK: Yanıtlanan kişinin ismini belirleyen akıllı mantık ---
+    String getReplySenderName() {
+      if (replyData == null) return "";
+      final sender = replyData['sender_id'];
+    
+      if (sender is Map) {
+      // 1. Durum: Backend'den gelen dolu veri (Populated)
+      // Eğer benim ID'mle aynıysa "You", değilse backend'den gelen username
+        return (sender['_id'] == widget.myUserId) ? "You" : (sender['username'] ?? "User");
+    }   else {
+      // 2. Durum: Optimistic UI (Henüz sadece ID var)
+      // Eğer ID benim ID'm ise "You", değilse karşı tarafın adı (Noah vb.)
+        return (sender == widget.myUserId) ? "You" : widget.userName;
+    }
+  }
+  // -----------------------------------------------------------------------
+
+    return Align(
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onLongPress: () {
+              HapticFeedback.lightImpact();
+              _showActionMenu(msg);
           },
-          child: Container(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.7,
+            child: Container(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.7,
             ),
-            margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 15),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isMe ? const Color(0xFF4A90E2) : Colors.grey[200],
-              borderRadius: BorderRadius.circular(15).copyWith(
-                bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(15),
-                bottomLeft: isMe ? const Radius.circular(15) : const Radius.circular(0),
+              margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 15),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isMe ? const Color(0xFF4A90E2) : Colors.grey[200],
+                borderRadius: BorderRadius.circular(15).copyWith(
+                  bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(15),
+                  bottomLeft: isMe ? const Radius.circular(15) : const Radius.circular(0),
               ),
             ),
-            child: Text(
-              msg['message_content'] ?? "",
-              style: TextStyle(color: isMe ? Colors.white : Colors.black87),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (hasReply)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isMe 
+                          ? Colors.white.withOpacity(0.2) 
+                          : Colors.black.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border(
+                          left: BorderSide(
+                            color: isMe ? Colors.white70 : Colors.blue, 
+                            width: 3
+                        ),
+                      ),
+                    ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                        // --- BURAYI GÜNCELLEDİK: getReplySenderName() çağrılıyor ---
+                          Text(
+                            getReplySenderName(), 
+                            style: TextStyle(
+                              fontSize: 11, 
+                              fontWeight: FontWeight.bold, 
+                              color: isMe ? Colors.white : Colors.blue[700]
+                          ),
+                        ),
+                          const SizedBox(height: 2),
+                          Text(
+                            replyData['message_content']?.toString() ?? "",
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12, 
+                              color: isMe ? Colors.white.withOpacity(0.9) : Colors.black54
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    msg['message_content'] ?? "",
+                    style: TextStyle(color: isMe ? Colors.white : Colors.black87),
+                ),
+              ],
             ),
           ),
         ),
-
-        // DÜZELTME KARTI (İsim mantığı korunuyor)
-        if (msg['correction'] != null) _buildCorrectionCard(msg, isMe),
+          if (msg['correction'] != null) _buildCorrectionCard(msg, isMe),
       ],
     ),
   );
 }
-
   Widget _buildMessageOptionsIcon(Map<String, dynamic> msg) {
     return Padding(
       padding: const EdgeInsets.only(top: 10), // İkonun yukarıda durması için
@@ -490,6 +567,50 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     );
   }
 
+
+  Widget _buildReplyPreview() {
+    if (replyingTo == null) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        border: const Border(top: BorderSide(color: Colors.black12, width: 0.5)),
+    ),
+      child: Row(
+        children: [
+          const Icon(Icons.reply, size: 18, color: Colors.blue),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "Replying to ${replyingTo!['sender_id'] == widget.myUserId ? 'yourself' : widget.userName}",
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue),
+              ),
+                Text(
+                  replyingTo!['message_content'] ?? "",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: Colors.black54),
+              ),
+            ],
+          ),
+        ),
+          IconButton(
+            icon: const Icon(Icons.close, size: 20),
+            onPressed: () => setState(() => replyingTo = null), // İptal et
+        ),
+      ],
+    ),
+  );
+}
+
+
+
+
   Widget _buildInput() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -531,13 +652,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   return;
                 }
 
+                String? replyId = replyingTo?['_id'];
                 final optimisticMessage = {
                   "_id": DateTime.now().millisecondsSinceEpoch.toString(), // Geçici ID
                   "conversation_id": widget.conversationId,
                   "sender_id": widget.myUserId,
                   "receiver_id": widget.receiverId,
                   "message_content": text,
-                  "reply_to": replyingTo != null ? replyingTo!['_id'] : null,
+                  "reply_to": replyingTo,
                   "createdAt": DateTime.now().toIso8601String(),
                 };
                 setState(() {
@@ -554,7 +676,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     "receiver_id": widget.receiverId,
                     "message_content": text,
                     // Eğer bir mesaja cevap veriliyorsa (reply) onun ID'sini ekle
-                    "reply_to": optimisticMessage["reply_to"], 
+                    "reply_to": replyId,
                   };
 
       

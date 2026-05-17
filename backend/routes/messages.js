@@ -3,6 +3,7 @@ const router = express.Router();
 const Message = require("../models/Message");
 const Conversation = require("../models/Conversation");
 const mongoose = require("mongoose");
+const User = require("../models/User"); 
 
 // 1. Kullanıcının tüm konuşmalarını getir (Chat Listesi için)
 router.get("/conversations/:userId", async (req, res) => {
@@ -26,7 +27,13 @@ router.get("/:conversationId", async (req, res) => {
   try {
     const messages = await Message.find({ 
       conversation_id: req.params.conversationId 
-    }).sort({ createdAt: 1 }); 
+    })
+    .populate({
+      path: 'reply_to', // Yanıtlanan mesajı bul
+      populate: { path: 'sender_id', select: 'username' } // O mesajı yazan kullanıcının adını al
+    })
+    .sort({ createdAt: 1 }); 
+
     res.json(messages);
   } catch (error) {
     res.status(500).json({ message: "Mesaj geçmişi yüklenemedi", error: error.message });
@@ -114,13 +121,20 @@ router.post("/send", async (req, res) => {
       });
       await newMessage.save();
 
+      // Flutter'da içeriği görmek için onu "dolduruyoruz".
+      const populatedMessage = await Message.findById(newMessage._id)
+        .populate({
+          path: 'reply_to',
+          populate: { path: 'sender_id', select: 'username' } // Yanıtlanan mesajın yazarının adını al
+      });
+
       // 3. Socket.io yayını (varsa)
       const io = req.app.get("socketio");
       if (io) {
         io.to(conversation._id.toString()).emit("receive_message", newMessage);
       }
 
-      res.status(201).json(newMessage);
+      res.status(201).json(populatedMessage);
   } catch (error) {
     res.status(500).json({ 
       error: error.message 
