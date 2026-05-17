@@ -128,4 +128,30 @@ router.post("/send", async (req, res) => {
   }
 });
 
+// Bir mesajı düzeltme (Correction ekleme)
+router.patch("/correct/:messageId", async (req, res) => {
+  try {
+    const { correction } = req.body;
+    const messageId = req.params.messageId;
+
+    const updatedMessage = await Message.findByIdAndUpdate(
+      messageId,
+      { correction: correction },
+      { new: true }
+    );
+
+    if (!updatedMessage) return res.status(404).json({ error: "Message not found" });
+
+    // Socket.io ile canlı güncelleme gönder (Opsiyonel ama iyi olur)
+    const io = req.app.get("socketio");
+    if (io) {
+      io.to(updatedMessage.conversation_id.toString()).emit("message_corrected", updatedMessage);
+    }
+
+    res.status(200).json(updatedMessage);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

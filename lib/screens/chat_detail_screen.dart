@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:convert'; // JSON dönüşümü için
 import 'package:http/http.dart' as http;
 import '../services/api_service.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO; // ApiService dosya yolum
+import 'package:socket_io_client/socket_io_client.dart' as IO; 
+import 'package:flutter/services.dart';// ApiService dosya yolum
 
 class ChatDetailScreen extends StatefulWidget {
   final String userName;
@@ -161,105 +162,98 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   Map<String, dynamic>? replyingTo;
 
-  void _showOptions(Map<String, dynamic> msg) {
+
+
+  void _showCorrectionModal(dynamic originalMsg) {
+    final TextEditingController _correctionController = TextEditingController();
+
     showModalBottomSheet(
       context: context,
-      builder: (context) => Wrap(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.reply),
-            title: const Text('Reply'),
-            onTap: () {
-              setState(() => replyingTo = msg);
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit),
-            title: const Text('Correct'),
-            onTap: () {
-              Navigator.pop(context);
-              _showCorrectionDialog(msg);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.block, color: Colors.red),
-            title: const Text('Block'),
-            onTap: () {
-              Navigator.pop(context);
-              _showBlockDialog();
-            },
-          ),
-        ],
+      isScrollControlled: true, // Klavye açılınca yukarı kayması için
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom, // Klavye payı
+          left: 20, right: 20, top: 20
       ),
-    );
-  }
-
-  void _showCorrectionDialog(Map<String, dynamic> msg) {
-    TextEditingController c = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Suggest Correction"),
-        content: Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Original: ${msg['message_content']}", 
-                 style: const TextStyle(fontSize: 12, color: Colors.grey)),
-            const SizedBox(height: 10),
+            const Text("Original Message", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+            const SizedBox(height: 5),
+            Text("${originalMsg['message_content']}", style: const TextStyle(fontSize: 16)),
+            const SizedBox(height: 20),
             TextField(
-              controller: c,
+              controller: _correctionController,
               decoration: const InputDecoration(
-                hintText: "Enter the correct version...",
+                hintText: "Write correction...",
                 border: OutlineInputBorder(),
-              ),
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context), 
-            child: const Text("Cancel")
+              autofocus: true,
           ),
-          ElevatedButton(
-            onPressed: () async {
-              if (c.text.trim().isEmpty) return;
-
-              // Backend'e gidecek veri paketi
-              final correctionData = {
-                "conversation_id": widget.conversationId,
-                "sender_id": widget.myUserId,
-                "receiver_id": widget.receiverId,
-                "original_message_id": msg['_id'],
-                "message_content": msg['message_content'], // Hatalı mesaj
-                "correction": c.text, // Senin önerdiğin doğru versiyon
-              };
-
-              try {
-                // Mesaj gönderme API'sini kullanıyoruz (Backend correction alanını görünce özel işler)
-                await ApiService.sendMessage(correctionData);
-              
-                if (mounted) {
-                  Navigator.pop(context); // Diyaloğu kapat
-                  fetchMessages(); // Ekranı yenile
-                }
-              } catch (e) {
-                debugPrint("Error sending correction: $e");
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Failed to send correction")),
+            const SizedBox(height: 15),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                onPressed: () async {
+                  if (_correctionController.text.isNotEmpty) {
+                    bool success = await ApiService.suggestCorrection(
+                      originalMsg['_id'], 
+                      _correctionController.text
                   );
+                    if (success) {
+                      Navigator.pop(context);
+                      fetchMessages(); // Listeyi yenile
+                  }
                 }
-              }
-            },
-            child: const Text("Submit"),
-          )
+              },
+                child: const Text("Send Suggestion", style: TextStyle(color: Colors.white)),
+            ),
+          ),
+            const SizedBox(height: 20),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
+  void _showActionMenu(Map<String, dynamic> msg) {
+    bool isMyMessage = msg['sender_id'] == widget.myUserId;
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+      builder: (context) => Wrap(
+        children: [
+        // Sadece karşı tarafın mesajıysa "Suggest Correction" seçeneğini göster
+          if (!isMyMessage)
+            ListTile(
+              leading: const Icon(Icons.edit_note, color: Colors.green),
+              title: const Text('Suggest Correction'),
+              onTap: () {
+                Navigator.pop(context);
+                _showCorrectionModal(msg);
+            },
+          ),
+        
+        
+          ListTile(
+            leading: const Icon(Icons.copy, color: Colors.grey),
+            title: const Text('Copy Text'),
+            onTap: () {
+              Navigator.pop(context);
+            // Clipboard logic...
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+
+  
 
   void _showBlockDialog() {
     showDialog(
@@ -367,89 +361,98 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 ],
               ),
             )
-          else ... [
-            if (replyingTo != null) _buildReplyPreview(),
-            _buildInput(),  
-        ], 
+          else 
+            // EĞER ENGELLİ DEĞİLSE (else), yazma alanını göster
+            _buildInput(),
       ],
       ),
     );
   }
 
   Widget _buildBubble(Map<String, dynamic> msg, bool isMe) {
-    return GestureDetector(
-      onLongPress: () => _showOptions(msg),
-      child: Align(
-        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          // ÇÖZÜM: Constraints doğru yapılandırıldı
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.7,
-          ),
-          margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: isMe ? const Color(0xFF4A90E2) : Colors.grey[200],
-            borderRadius: BorderRadius.circular(15).copyWith(
-              bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(15),
-              bottomLeft: isMe ? const Radius.circular(15) : const Radius.circular(0),
+  return Align(
+    alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+    child: Column(
+      crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        // MESAJ BALONU (Sadece GestureDetector var, tertemiz!)
+        GestureDetector(
+          onLongPress: () {
+            // Kreatif Dokunuş: Hafif bir titreşim veriyoruz
+            HapticFeedback.lightImpact(); 
+            _showActionMenu(msg);
+          },
+          child: Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.7,
+            ),
+            margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 15),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isMe ? const Color(0xFF4A90E2) : Colors.grey[200],
+              borderRadius: BorderRadius.circular(15).copyWith(
+                bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(15),
+                bottomLeft: isMe ? const Radius.circular(15) : const Radius.circular(0),
+              ),
+            ),
+            child: Text(
+              msg['message_content'] ?? "",
+              style: TextStyle(color: isMe ? Colors.white : Colors.black87),
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (msg['reply_to'] != null)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 4.0),
-                  child: Text("Replying...", style: TextStyle(fontSize: 10, color: Colors.blueAccent, fontStyle: FontStyle.italic)),
-                ),
-              Text(
-                msg['message_content'] ?? "",
-                style: TextStyle(color: isMe ? Colors.white : Colors.black87),
-              ),
-              if (msg['correction'] != null)
-                Container(
-                  // ÇÖZÜM: EdgeInsets.only kullanıldı
-                  margin: const EdgeInsets.only(top: 5), 
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: Colors.black12, 
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    "Correction: ${msg['correction']}",
-                    style: const TextStyle(
-                      color: Colors.green, 
-                      fontSize: 12, 
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ),
-      ),
-    );
-  }
 
-  Widget _buildReplyPreview() {
+        // DÜZELTME KARTI (İsim mantığı korunuyor)
+        if (msg['correction'] != null) _buildCorrectionCard(msg, isMe),
+      ],
+    ),
+  );
+}
+
+  Widget _buildMessageOptionsIcon(Map<String, dynamic> msg) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10), // İkonun yukarıda durması için
+      child: IconButton(
+        icon: const Icon(Icons.more_vert, size: 20, color: Colors.grey),
+        onPressed: () => _showActionMenu(msg),
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(),
+    ),
+  );
+}
+
+  Widget _buildCorrectionCard(Map<String, dynamic> msg, bool isMe) {
+    String correctorName = isMe ? widget.userName : "You";
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-      color: Colors.grey[100],
-      child: Row(
+      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.65),
+      margin: const EdgeInsets.only(left: 15, right: 15, bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.green.withOpacity(0.3)),
+    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.reply, size: 20, color: Colors.blue),
-          const SizedBox(width: 10),
-          Expanded(child: Text("Replying to: ${replyingTo!['message_content']}", maxLines: 1, overflow: TextOverflow.ellipsis)),
-          IconButton(
-            icon: const Icon(Icons.close, size: 20),
-            onPressed: () => setState(() => replyingTo = null),
-          )
-        ],
-      ),
-    );
-  }
+          Row(
+            children: const [
+              Icon(Icons.auto_awesome, size: 14, color: Colors.green),
+              SizedBox(width: 5),
+              Text("Suggested Correction", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
+          ],
+        ),
+          const SizedBox(height: 6),
+          Text("${msg['correction']}", style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic)),
+          const Divider(height: 15),
+          Text("Corrected by $correctorName", style: TextStyle(fontSize: 10, color: Colors.grey[600])),
+      ],
+    ),
+  );
+}
 
+  
   void _showBlockConfirmDialog() {
     showDialog(
       context: context,

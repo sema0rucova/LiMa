@@ -210,4 +210,18 @@ class ApiService {
       return false;
   }
 } 
+
+   static Future<bool> suggestCorrection(String messageId, String correctionText) async {
+    try {
+      final response = await http.patch(
+        Uri.parse('$baseUrl/messages/correct/$messageId'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({"correction": correctionText}),
+    );
+      return response.statusCode == 200;
+  }   catch (e) {
+      print("Correction Error: $e");
+      return false;
+  }
+}
 }
