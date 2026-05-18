@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'signup_screen.dart';
 import 'home_screen.dart';
 import '../services/api_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,8 +38,23 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       final userData = response['user'];
+      final String token = response['token']; // Backend'den gelen yeni token
 
-      // if (!mounted) return;
+// SHARPED PREFERENCES - VERİLERİ KAYDET
+    // Bu kısım, uygulama kapansa bile kullanıcının login kalmasını sağlar
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    
+    await prefs.setBool('isLoggedIn', true);
+    await prefs.setString('token', token); // Logout için bu şart!
+    
+    // main.dart dosyasının açılışta okuduğu bilgileri de kaydedelim:
+    await prefs.setString('userId', userData['id'] ?? userData['_id']);
+    await prefs.setString('username', userData['username']);
+    await prefs.setString('nativeLanguage', userData['native_language']);
+    await prefs.setString('targetLanguage', userData['target_language']);
+    await prefs.setString('targetLanguageLevel', userData['target_language_level']);
+
+    if (!mounted) return;
 
       // Başarılı girişten sonra HomeScreen'e veritabanından gelen gerçek bilgileri yolla
       Navigator.pushReplacement(
@@ -60,9 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
-    } finally {
-      // isLoading = false;
-    }
+    } 
   }
 
   void _showForgotPasswordBottomSheet() {
@@ -79,8 +93,8 @@ class _LoginScreenState extends State<LoginScreen> {
     // Signup ekranındaki dil listesinin aynısı
     final List<String> languages = [
       'English', 'Turkish', 'German', 'French', 'Spanish', 
-      'Italian', 'Arabic', 'Russian', 'Chinese', 'Japanese', 
-      'Korean', 'Portuguese', 'Persian', 'Hindi',
+      'Italian', 'Arabic', 'Azerbaijani','Persian', 'Russian', 'Chinese', 'Japanese', 
+      'Korean', 'Portuguese', 'Hindi',
     ];
 
     showModalBottomSheet(

@@ -28,21 +28,10 @@ class _SignupScreenState extends State<SignupScreen> {
   bool showSelectionErrors = false;
 
   final List<String> languages = [
-    'English',
-    'Turkish',
-    'German',
-    'French',
-    'Spanish',
-    'Italian',
-    'Arabic',
-    'Russian',
-    'Chinese',
-    'Japanese',
-    'Korean',
-    'Portuguese',
-    'Persian',
-    'Hindi',
-  ];
+      'English', 'Turkish', 'German', 'French', 'Spanish', 
+      'Italian', 'Arabic', 'Azerbaijani','Persian', 'Russian', 'Chinese', 'Japanese', 
+      'Korean', 'Portuguese', 'Hindi',
+    ];
 
   final List<String> languageLevels = [
     'Beginner',

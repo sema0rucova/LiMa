@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
 import '../services/api_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String userId;
@@ -529,13 +530,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void logout() {
+  void logout() async {
+  // Yerel hafızayı temizler
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    //  Hafızadaki token'ı al 
+    final String? token = prefs.getString('token');
+
+    // Backend tarafındaki session'ı sil
+    if (token != null) {
+      await ApiService.logout(token);
+  }
+    await prefs.clear(); // Tüm verileri siler
+
+  //  Kullanıcıyı Login sayfasına yönlendir ve geçmişi temizler
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (context) => const LoginScreen(),
-      ),
-      (route) => false,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false, // Geri dönme butonunu deaktif eder
     );
   }
 

@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const crypto = require("crypto");// Token üretmek için Node.js'in kendi paketidir
 const User = require("../models/User");
+const Session = require("../models/Session");
 
 // TEST rotası
 router.get("/test", (req, res) => res.send("Auth çalışıyor"));
@@ -45,9 +47,20 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid password" });
     }
 
-    // 3. Başarılıysa kullanıcı bilgilerini dön
+    // 1. RASTGELE TOKEN OLUŞTURMA
+    const token = crypto.randomBytes(40).toString("hex");
+
+    // 2. OTURUMU VERİTABANINA KAYDETME
+    const newSession = new Session({
+      userId: user._id,
+      token: token});
+    
+    await newSession.save();
+
+    // 3. TOKEN VE KULLANICI BİLGİLERİNİ DÖN
     res.status(200).json({
       message: "Login successful",
+      token: token, // Flutter bu token'ı SharedPrefs'e kaydetmeli
       user: {
         id: user._id,
         username: user.username,
@@ -58,6 +71,29 @@ router.post("/login", async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: "Server error: " + error.message });
+  }
+});
+
+
+// LOGOUT ROTASI
+router.post("/logout", async (req, res) => {
+  try {
+    const { token } = req.body; // Flutter'dan gelen geçersiz kılınacak token
+
+    if (!token) {
+      return res.status(400).json({ success: false, error: "Token is required for logout" });
+    }
+
+    // Veritabanındaki o spesifik oturum kaydını sil
+    const result = await Session.findOneAndDelete({ token: token });
+
+    if (result) {
+      res.status(200).json({ success: true, message: "Session deleted from DB" });
+    } else {
+      res.status(404).json({ success: false, error: "Session not found" });
+    }
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -178,14 +214,16 @@ router.get("/check-block/:myId/:otherId", async (req, res) => {
       return res.status(404).json({ error: "User not found" });
     }
 
-    // ÇİFT TARAFLI KONTROL: 
-    // 1. Ben onu engelledim mi? 
-    // 2. O beni engelledi mi?
-    const iBlockedHim = me.blockedUsers?.some(id => id.toString() === otherId.toString()) || false;
-    const heBlockedMe = other.blockedUsers?.some(id => id.toString() === myId.toString()) || false;
+    // BEN onu engelledim mi?
+    const iBlocked = me.blockedUsers.some(id => id.toString() === otherId.toString());
+    // O BENİ engelledi mi?
+    const amIBlocked = other.blockedUsers.some(id => id.toString() === myId.toString());
 
     // Eğer taraflardan biri diğerini engellediyse sonuç 'true' döner
-    res.status(200).json({ isBlocked: iBlockedHim || heBlockedMe });
+    res.status(200).json({ 
+      iBlocked: iBlocked, 
+      amIBlocked: amIBlocked 
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

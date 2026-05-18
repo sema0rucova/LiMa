@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   static const String baseUrl = "http://localhost:5000"; 
@@ -14,7 +15,7 @@ class ApiService {
     }
   }
 
-  // 2. Mesaj Gönder: Arkadaşının yapacağı ama senin Message modeline uygun yapı
+  
   static Future<Map<String, dynamic>?> sendMessage(Map<String, dynamic> messageData) async {
     try {
       final response = await http.post(
@@ -32,18 +33,7 @@ class ApiService {
       return null; // Hata durumunda null dönebiliriz
     }
   }
-    /* final response = await http.post(
-      Uri.parse('$baseUrl/messages/send'),
-      headers: {"Content-Type": "application/json"},
-      body: json.encode(messageData),
-    );
-    if (response.statusCode == 201) {
-      return json.decode(response.body);
-    } else {
-      throw Exception('Failed to send message: ${response.body}');
-    }
-  }*/
-
+    
   static Future<List<dynamic>> getMessages(String conversationId) async {
     final response = await http.get(Uri.parse('$baseUrl/messages/$conversationId'));
     if (response.statusCode == 200) {
@@ -55,7 +45,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>> signUp(Map<String, dynamic> userData) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/auth/signup'), // Backend'deki doğru route neyse onu yazmalısın
+      Uri.parse('$baseUrl/auth/signup'), // Backend'deki doğru route neyse onu yaz
       headers: {"Content-Type": "application/json"},
       body: json.encode(userData),
     );
@@ -85,6 +75,29 @@ class ApiService {
       throw Exception(errorData['error'] ?? 'Login failed');
     }
   }
+
+  // api_service.dart
+  static Future<bool> logout(String token) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/logout'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({"token": token}), // Silinecek token'ı gönder
+    );
+      return response.statusCode == 200;
+  }   catch (e) {
+      print("Logout Error: $e");
+      return false;
+    }
+  }
+
+
+  static Future<void> saveUserSession(String userId) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_id', userId);
+    await prefs.setBool('isLoggedIn', true);
+  }
+
 
   static Future<bool> updateUsername(String userId, String newUsername) async {
     try {
