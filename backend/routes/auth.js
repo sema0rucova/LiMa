@@ -206,4 +206,58 @@ router.post("/unblock", async (req, res) => {
     res.status(500).json({ error: "Unblock failed." });
   }
 });
+
+// Forgot Password İşlemi için iki adımlı rota
+// 1. Adım: Hesap Detaylarını Doğrulama (E-posta ve Ana Dil uyuşuyor mu?)
+router.post("/verify-recovery", async (req, res) => {
+  try {
+    const { email, native_language } = req.body;
+
+    // Küçük/büyük harf hatalarını önlemek için trim ve toLowerCase kullanıyoruz
+    const user = await User.findOne({ 
+      email: email.trim().toLowerCase(), 
+      native_language: native_language 
+    });
+
+    if (!user) {
+      return res.status(404).json({ 
+        success: false, 
+        error: "Account details could not be verified." 
+      });
+    }
+
+    res.status(200).json({ success: true, message: "Account verified successfully." });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// 2. Adım: Yeni Şifreyi Kaydetme
+router.post("/reset-password", async (req, res) => {
+  try {
+    const { email, native_language, newPassword } = req.body;
+
+    // Güvenlik amacıyla bilgileri işlem esnasında tekrar doğrula
+    const user = await User.findOne({ 
+      email: email.trim().toLowerCase(), 
+      native_language: native_language 
+    });
+
+    if (!user) {
+      return res.status(404).json({ 
+        success: false, 
+        error: "Security verification failed." 
+      });
+    }
+
+    // Mevcut auth.js yapınızla %100 uyumlu olması için şifreyi düz metin olarak güncelliyoruz
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({ success: true, message: "Password reset successfully." });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;

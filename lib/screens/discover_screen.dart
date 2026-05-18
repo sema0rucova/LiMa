@@ -56,14 +56,30 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF0EFF5),
       appBar: AppBar(
-        title: const Text("Matched Partners", style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text("Matched Partners", style: TextStyle(color: Color(0xFF1E1E38), fontWeight: FontWeight.bold)),
+        foregroundColor: const Color(0xFF1E1E38),
+        elevation: 0,
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+            child: CircularProgressIndicator(
+              color: Color(0xFF9A7EF1),
+            )
+          )
           : matchedUsers.isEmpty
-              ? const Center(child: Text("No perfect matches found yet. Keep looking!"))
+              ? const Center(
+                child: Text(
+                  "No perfect matches found yet. Keep looking!",
+                  style: TextStyle(
+                    color: Color(0xFF6B6B80), // Soft lacivert-gri
+                    fontWeight: FontWeight.w500,
+                  ),
+                )
+              )
               : ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 8), // Üstten ve alttan 8px boşluk
                   itemCount: matchedUsers.length,
                   itemBuilder: (context, index) {
                     return UserCard(

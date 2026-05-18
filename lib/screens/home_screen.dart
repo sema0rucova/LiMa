@@ -72,8 +72,8 @@ class _HomeScreenState extends State<HomeScreen> {
             selectedIndex = index;
           });
         },
-        selectedItemColor: Colors.black,
-        unselectedItemColor: Colors.grey,
+        selectedItemColor: const Color(0xFF9A7EF1), // Aktif ikon Lila
+        unselectedItemColor: const Color(0xFF8C8C9A), // Pasif ikon Soft Lacivert-Gri
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.chat_bubble_outline),

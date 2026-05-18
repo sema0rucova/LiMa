@@ -65,6 +65,251 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _showForgotPasswordBottomSheet() {
+    final formKey = GlobalKey<FormState>();
+    final emailForgotController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final verifyPasswordController = TextEditingController();
+    
+    String? selectedNativeLanguage; // Doğrulama için kullanılacak gizli soru
+    bool isVerified = false;
+    bool isPasswordVisible = false;
+    String? sheetError; // Panel içinde gösterilecek dinamik hata mesajı değişkeni
+
+    // Signup ekranındaki dil listesinin aynısı
+    final List<String> languages = [
+      'English', 'Turkish', 'German', 'French', 'Spanish', 
+      'Italian', 'Arabic', 'Russian', 'Chinese', 'Japanese', 
+      'Korean', 'Portuguese', 'Persian', 'Hindi',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1E1E38), // Derin Lacivert Gece Modu Paneli
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Üst çizgi
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF9A7EF1).withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      isVerified ? 'Reset Password' : 'Account Recovery',
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      isVerified 
+                        ? 'Choose a strong new password for your account.'
+                        : 'Verify your account details to reset your password.',
+                      style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 13),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // 1. ADIM: DOĞRULAMA FORMU
+                    if (!isVerified) ...[
+                      // Email Girişi
+                      TextFormField(
+                        controller: emailForgotController,
+                        style: const TextStyle(color: Color(0xFF1E1E38)),
+                        decoration: InputDecoration(
+                          hintText: 'Enter your registered email',
+                          hintStyle: TextStyle(color: const Color(0xFF1E1E38).withOpacity(0.5)),
+                          filled: true,
+                          fillColor: const Color(0xFFF0EFF5), // Kontrastı yüksek lila-gri slate
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                          prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF1E1E38)),
+                        ),
+                        validator: (value) => (value == null || value.isEmpty) ? "Email is required" : null,
+                      ),
+                      const SizedBox(height: 16),
+                      
+                      // Güvenlik Sorusu: Native Language Dropdown
+                      DropdownButtonFormField<String>(
+                        value: selectedNativeLanguage,
+                        dropdownColor: const Color(0xFFF0EFF5),
+                        style: const TextStyle(color: Color(0xFF1E1E38), fontSize: 16),
+                        decoration: InputDecoration(
+                          hintText: 'Select your native language',
+                          hintStyle: TextStyle(color: const Color(0xFF1E1E38).withOpacity(0.5)),
+                          filled: true,
+                          fillColor: const Color(0xFFF0EFF5),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                          prefixIcon: const Icon(Icons.language_outlined, color: Color(0xFF1E1E38)),
+                        ),
+                        items: languages.map((lang) {
+                          return DropdownMenuItem<String>(value: lang, child: Text(lang));
+                        }).toList(),
+                        onChanged: (value) => setSheetState(() => selectedNativeLanguage = value),
+                        validator: (value) => value == null ? 'Please select your native language' : null,
+                      ),
+                    ],
+
+                    // 2. ADIM: YENİ ŞİFRE FORMU
+                    if (isVerified) ...[
+                      // Yeni Şifre
+                      TextFormField(
+                        controller: newPasswordController,
+                        obscureText: !isPasswordVisible,
+                        style: const TextStyle(color: Color(0xFF1E1E38)),
+                        decoration: InputDecoration(
+                          hintText: 'Enter new password',
+                          hintStyle: TextStyle(color: const Color(0xFF1E1E38).withOpacity(0.5)),
+                          filled: true,
+                          fillColor: const Color(0xFFF0EFF5),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                          prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF1E1E38)),
+                        ),
+                        validator: (value) => (value == null || value.length < 6) ? "Must be at least 6 characters" : null,
+                      ),
+                      const SizedBox(height: 12),
+                      
+                      // Şifre Tekrar
+                      TextFormField(
+                        controller: verifyPasswordController,
+                        obscureText: !isPasswordVisible,
+                        style: const TextStyle(color: Color(0xFF1E1E38)),
+                        decoration: InputDecoration(
+                          hintText: 'Re-enter new password',
+                          hintStyle: TextStyle(color: const Color(0xFF1E1E38).withOpacity(0.5)),
+                          filled: true,
+                          fillColor: const Color(0xFFF0EFF5),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                          prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF1E1E38)),
+                        ),
+                        validator: (value) {
+                          if (value != newPasswordController.text) return "Passwords do not match";
+                          return null;
+                        },
+                      ),
+                    ],
+
+                    const SizedBox(height: 20),
+
+                    // PANEL İÇİ HATA MESAJI ALANI
+                    if (sheetError != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12, left: 4),
+                        child: Text(
+                          sheetError!,
+                          style: const TextStyle(
+                            color: Colors.redAccent, 
+                            fontSize: 14, 
+                            fontWeight: FontWeight.w600
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    // BUTONLAR
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Cancel', style: TextStyle(color: Color(0xFFEDE9F8), fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              if (formKey.currentState!.validate()) {
+                                // İstek başlamadan önce eski hataları temizleyelim
+                                setSheetState(() => sheetError = null);
+
+                                if (!isVerified) {
+                                  // GERÇEK API: 1. ADIM (DOĞRULAMA)
+                                  final res = await ApiService.verifyRecovery(
+                                    emailForgotController.text.trim(),
+                                    selectedNativeLanguage!,
+                                  );
+
+                                  if (res['success'] == true) {
+                                    setSheetState(() {
+                                      isVerified = true; // Doğrulama başarılı, şifre ekranına geç
+                                      sheetError = null; // Hatayı sıfırla
+                                    });
+                                  } else {
+                                    // Hata varsa SnackBar yerine doğrudan ekrana lila/lacivert uyumlu basar
+                                    setSheetState(() {
+                                      sheetError = res['error'] ?? res['message'] ?? "Verification failed.";
+                                    });
+                                  }
+                                } else {
+                                  // GERÇEK API: 2. ADIM (ŞİFRE DEĞİŞTİRME)
+                                  final res = await ApiService.resetPassword(
+                                    email: emailForgotController.text.trim(),
+                                    nativeLanguage: selectedNativeLanguage!,
+                                    newPassword: newPasswordController.text,
+                                  );
+
+                                  if (res['success'] == true) {
+                                    Navigator.pop(context); // Bottom sheet'i kapat
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text("Password reset successfully! Please login."),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
+                                  } else {
+                                    setSheetState(() {
+                                      sheetError = res['error'] ?? res['message'] ?? "Failed to reset password.";
+                                    });
+                                  }
+                                }
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF9A7EF1), // Canlı Lila Buton Gövdesi
+                                minimumSize: const Size(double.infinity, 52),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                elevation: 0, // Flat premium modern tasarım
+                              ),
+                              child: Text(
+                                isVerified ? 'Reset Password' : 'Verify Details',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+    }
+
+
   Widget buildTextField({
     required TextEditingController controller,
     required String hintText,
@@ -82,8 +327,8 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: InputDecoration(
         hintText: hintText,
         filled: true,
-        fillColor: Colors.grey.shade100,
-        prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
+        fillColor: const Color(0xFFF5F2FF),
+        prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: const Color(0xFF1E1E38)) : null,
         suffixIcon: suffixIcon,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -122,9 +367,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const Text(
                   "Welcome Back",
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.bold,
+                    color: Color(0xFF1E1E38)
                   ),
                 ),
 
@@ -132,7 +378,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 Text(
                   "Login to continue your language journey.",
-                  style: TextStyle(color: Colors.grey.shade700),
+                  style: const TextStyle(color: Color(0xFF6B6B80)),
                 ),
 
                 const SizedBox(height: 30),
@@ -140,7 +386,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // EMAIL
                 const Text(
                   "Email Address",
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
 
@@ -201,14 +447,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Forgot password not implemented"),
-                        ),
-                      );
-                    },
-                    child: const Text("Forgot Password?"),
+                    onPressed: _showForgotPasswordBottomSheet, // Yazdığımız fonksiyonu buraya bağlıyoruz!
+                    child: const Text(
+                      "Forgot Password?",
+                      style: TextStyle(color: Color(0xFF9A7EF1), fontWeight: FontWeight.w600), // Şık bir lila link rengi
+                    ),
                   ),
                 ),
 
@@ -221,7 +464,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: ElevatedButton(
                     onPressed: handleLogin,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
+                      backgroundColor: const Color(0xFF1E1E38),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -252,7 +495,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         );
                       },
-                      child: const Text("Sign Up"),
+                      child: const Text("Sign Up", style: TextStyle(color: Color(0xFF9A7EF1), fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),

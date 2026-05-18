@@ -13,8 +13,8 @@ class ProfileDetailScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text("${user['username']}'s Profile"),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        backgroundColor: const Color(0xFF1E1E38),
+        foregroundColor: Colors.white,
         elevation: 1,
       ),
       body: SingleChildScrollView(
@@ -25,7 +25,7 @@ class ProfileDetailScreen extends StatelessWidget {
             // Profil Fotoğrafı Yerine Baş Harf
             CircleAvatar(
               radius: 60,
-              backgroundColor: const Color(0xFF4A90E2),
+              backgroundColor: const Color(0xFF9A7EF1),
               child: Text(
                 user['username'][0].toUpperCase(),
                 style: const TextStyle(fontSize: 50, color: Colors.white, fontWeight: FontWeight.bold),
@@ -60,11 +60,11 @@ class ProfileDetailScreen extends StatelessWidget {
               icon: const Icon(Icons.chat),
               label: const Text("Start Conversation", style: TextStyle(fontSize: 16)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4A90E2),
+                backgroundColor: const Color(0xFF9A7EF1),
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 55),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                elevation: 2,
+                elevation: 0,
               ),
             ),
           ],
@@ -79,13 +79,13 @@ class ProfileDetailScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
+        color: const Color(0xFFF5F2FF),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black12),
+        border: Border.all(color: const Color(0xFF9A7EF1).withOpacity(0.2)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFF4A90E2), size: 24),
+          Icon(icon, color: const Color(0xFF9A7EF1), size: 24),
           const SizedBox(width: 15),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -40,12 +40,12 @@ class _ChatScreenState extends State<ChatScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text("Messages", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: const Text("Messages", style: TextStyle(color: Color(0xFF1E1E38), fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,
-        elevation: 1,
+        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.black),
+            icon: const Icon(Icons.refresh, color: Color(0xFF1E1E38)),
             onPressed: fetchConversations, // Manuel yenileme butonu
           )
         ],
@@ -69,7 +69,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: const Color(0xFF4A90E2),
+                        backgroundColor: const Color(0xFF9A7EF1),
                         child: Text(
                           otherUser['username'][0].toUpperCase(),
                           style: const TextStyle(color: Colors.white),
@@ -77,10 +77,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                       title: Text(
                         otherUser['username'],
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E1E38)),
                       ),
                       subtitle: Text(
                         chat['lastMessage'] ?? "No messages yet",
+                        style: const TextStyle(color: Color(0xFF6B6B80)), // Soft lacivert gri
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

@@ -73,8 +73,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           width: 12,
           height: 12,
           decoration: BoxDecoration(
-            color: filled ? Colors.black : Colors.transparent,
-            border: Border.all(color: Colors.black54),
+            color: filled ? const Color(0xFF9A7EF1) : Colors.transparent,
+            border: Border.all(color: const Color(0xFF9A7EF1)),
             borderRadius: BorderRadius.circular(2),
           ),
         );
@@ -91,8 +91,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                    color: Colors.black,
-                    border: Border.all(color: Colors.black54),
+                    color: const Color(0xFF1E1E38),
+                    border: Border.all(color: const Color(0xFF1E1E38)),
                     borderRadius: BorderRadius.circular(2),
                 ),
             );
@@ -111,7 +111,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: const Color(0xFFF0EFF5),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -123,7 +123,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: const TextStyle(
                 fontSize: 16,
                 height: 1.5,
-                color: Colors.black,
+                color: const Color(0xFF1E1E38),
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -151,7 +152,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             decoration: InputDecoration(
               hintText: 'Enter username',
               filled: true,
-              fillColor: Colors.grey.shade100,
+              fillColor: const Color(0xFFF0EFF5),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide.none,
@@ -183,7 +184,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: const Color(0xFF1E1E38),
+                elevation: 0,
               ),
               child: const Text(
                 'Save',
@@ -258,7 +260,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: const Color(0xFF1E1E38),
+                elevation: 0,
               ),
               child: const Text(
                 'Save',
@@ -296,7 +299,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true, // Klavyenin içeriği yukarı itebilmesi için şart
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFF1E1E38),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -317,29 +320,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Üstteki tutamaç çizgisi - Lila tonuna uyarlandı
                     Center(
                       child: Container(
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
+                          color: const Color(0xFF9A7EF1).withOpacity(0.5),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
                     const SizedBox(height: 20),
+                    // Başlık rengi koyu zeminde net okunması için BEYAZ yapıldı
                     const Text(
                       'Change Password',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                     const SizedBox(height: 20),
+
+                    // Current Password Field
                     TextFormField(
                       controller: oldPasswordController,
                       obscureText: !isPasswordVisible,
+                      style: const TextStyle(color: Color(0xFF1E1E38)),
                       decoration: InputDecoration(
                         hintText: 'Current password',
+                        hintStyle: TextStyle(color: const Color(0xFF1E1E38).withOpacity(0.5)),
                         filled: true,
-                        fillColor: Colors.grey.shade100,
+                        fillColor: const Color(0xFFF0EFF5),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,
@@ -348,7 +357,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       suffixIcon: IconButton(
                         icon: Icon(
                           isPasswordVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                          color: Colors.grey,
+                          color: const Color(0xFF1E1E38),
                         ),
                         onPressed: () {
                           setBottomSheetState(() {
@@ -366,13 +375,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                   ),
                   const SizedBox(height: 12),
+
+                  // New Password Field
                   TextFormField(
                     controller: newPasswordController,
                     obscureText: !isPasswordVisible,
+                    style: const TextStyle(color: Color(0xFF1E1E38)),
                     decoration: InputDecoration(
                       hintText: 'New password',
+                      hintStyle: TextStyle(color: const Color(0xFF1E1E38).withOpacity(0.5)),
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: const Color(0xFFF0EFF5),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
@@ -393,13 +406,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 12),
 
+                  // Verify New Password Field
                   TextFormField(
                     controller: verifyPasswordController,
                     obscureText: !isPasswordVisible,
+                    style: const TextStyle(color: Color(0xFF1E1E38)),
                     decoration: InputDecoration(
                       hintText: 'Verify new password',
+                      hintStyle: TextStyle(color: const Color(0xFF1E1E38).withOpacity(0.5)),
                       filled: true,
-                      fillColor: Colors.grey.shade100,
+                      fillColor: const Color(0xFFF0EFF5),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
@@ -417,12 +433,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 24),
 
+                  // Butonlar Row'u
                   Row(
                     children: [
                       Expanded(
                         child: TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                          child: const Text(
+                            'Cancel', 
+                            style: TextStyle(color: Color(0xFFEDE9F8), fontWeight: FontWeight.w600)
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -447,11 +467,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.black,
+                            backgroundColor: const Color(0xFF9A7EF1),
                             minimumSize: const Size(double.infinity, 50),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            elevation: 0,
                           ),
-                          child: const Text('Save', style: TextStyle(color: Colors.white)),
+                          child: const Text('Save', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                         ),
                       ),
                     ],
@@ -471,21 +492,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Logout'),
-          content: const Text('Are you sure you want to logout?'),
+          backgroundColor: Colors.white, // Dialog içi: standart beyaz
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text(
+            'Logout',
+            style: TextStyle(color: Color(0xFF1E1E38), fontWeight: FontWeight.w600)
+          ),
+          content: const Text(
+            'Are you sure you want to logout?',
+            style: TextStyle(color: Color(0xFF6B6B80)),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: const Text('Cancel', style: TextStyle(color: Color(0xFF9A7EF1), fontWeight: FontWeight.w600)),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: const Color(0xFF1E1E38),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
               ),
               child: const Text(
                 'Logout',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -544,7 +575,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Profile'),
         centerTitle: true,
         backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        foregroundColor: const Color(0xFF1E1E38),
         elevation: 0,
         actions: [
           IconButton(

@@ -161,10 +161,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     }
   }
 
-
-
-
-
   void _showCorrectionModal(dynamic originalMsg) {
     final TextEditingController _correctionController = TextEditingController();
 
@@ -230,7 +226,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         children: [
           // Yanıtla Seçeneği (Herkes için geçerli)
           ListTile(
-            leading: const Icon(Icons.reply, color: Colors.blue),
+            leading: const Icon(Icons.reply, color: Color(0xFF9A7EF1)),
             title: const Text('Reply'),
             onTap: () {
               Navigator.pop(context);
@@ -242,7 +238,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         // Sadece karşı tarafın mesajıysa "Suggest Correction" seçeneğini göster
           if (!isMyMessage)
             ListTile(
-              leading: const Icon(Icons.edit_note, color: Colors.green),
+              leading: const Icon(Icons.edit_note, color: Color(0xFF1E1E38)),
               title: const Text('Suggest Correction'),
               onTap: () {
                 Navigator.pop(context);
@@ -252,7 +248,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         
         
           ListTile(
-            leading: const Icon(Icons.copy, color: Colors.grey),
+            leading: const Icon(Icons.copy, color: Color(0xFF1E1E38)),
             title: const Text('Copy Text'),
             onTap: () {
               Navigator.pop(context);
@@ -298,10 +294,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.userName),
+        title: Text(widget.userName, style: const TextStyle(color: Color(0xFF1E1E38), fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 1,
+        foregroundColor: const Color(0xFF1E1E38),
+        elevation: 0,
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
@@ -387,7 +383,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     final replyData = msg['reply_to'];
     bool hasReply = replyData != null;
 
-  // --- BURAYA EKLEDİK: Yanıtlanan kişinin ismini belirleyen akıllı mantık ---
+  // Yanıtlanan kişinin ismini belirleyen akıllı mantık
     String getReplySenderName() {
       if (replyData == null) return "";
       final sender = replyData['sender_id'];
@@ -398,11 +394,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         return (sender['_id'] == widget.myUserId) ? "You" : (sender['username'] ?? "User");
     }   else {
       // 2. Durum: Optimistic UI (Henüz sadece ID var)
-      // Eğer ID benim ID'm ise "You", değilse karşı tarafın adı (Noah vb.)
+      // Eğer ID benim ID'm ise "You", değilse karşı tarafın adı
         return (sender == widget.myUserId) ? "You" : widget.userName;
     }
   }
-  // -----------------------------------------------------------------------
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -421,7 +416,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 15),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isMe ? const Color(0xFF4A90E2) : Colors.grey[200],
+                color: isMe ? const Color(0xFF9A7EF1) : const Color(0xFFEDE9F8),
                 borderRadius: BorderRadius.circular(15).copyWith(
                   bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(15),
                   bottomLeft: isMe ? const Radius.circular(15) : const Radius.circular(0),
@@ -443,7 +438,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border(
                           left: BorderSide(
-                            color: isMe ? Colors.white70 : Colors.blue, 
+                            color: isMe ? Colors.white70 : const Color(0xFF1E1E38), 
                             width: 3
                         ),
                       ),
@@ -451,13 +446,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                        // --- BURAYI GÜNCELLEDİK: getReplySenderName() çağrılıyor ---
+                        // getReplySenderName() çağrılıyor
                           Text(
                             getReplySenderName(), 
                             style: TextStyle(
                               fontSize: 11, 
                               fontWeight: FontWeight.bold, 
-                              color: isMe ? Colors.white : Colors.blue[700]
+                              color: isMe ? Colors.white : const Color(0xFF1E1E38)
                           ),
                         ),
                           const SizedBox(height: 2),
@@ -475,7 +470,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   ),
                   Text(
                     msg['message_content'] ?? "",
-                    style: TextStyle(color: isMe ? Colors.white : Colors.black87),
+                    style: TextStyle(color: isMe ? Colors.white : const Color(0xFF1E1E38)),
                 ),
               ],
             ),
@@ -506,18 +501,18 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       margin: const EdgeInsets.only(left: 15, right: 15, bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F5E9),
+        color: const Color(0xFFEDE9F8),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green.withOpacity(0.3)),
+        border: Border.all(color: const Color(0xFF9A7EF1).withOpacity(0.4)),
     ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: const [
-              Icon(Icons.auto_awesome, size: 14, color: Colors.green),
+              Icon(Icons.auto_awesome, size: 14, color: const Color(0xFF9A7EF1)),
               SizedBox(width: 5),
-              Text("Suggested Correction", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
+              Text("Suggested Correction", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF9A7EF1))),
           ],
         ),
           const SizedBox(height: 6),
@@ -574,12 +569,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
-        border: const Border(top: BorderSide(color: Colors.black12, width: 0.5)),
+        color: const Color(0xFFEDE9F8),
+        border: const Border(top: BorderSide(color: const Color(0xFF9A7EF1), width: 0.5)),
     ),
       child: Row(
         children: [
-          const Icon(Icons.reply, size: 18, color: Colors.blue),
+          const Icon(Icons.reply, size: 18, color: Color(0xFF9A7EF1)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -588,7 +583,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               children: [
                 Text(
                   "Replying to ${replyingTo!['sender_id'] == widget.myUserId ? 'yourself' : widget.userName}",
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1E1E38)),
               ),
                 Text(
                   replyingTo!['message_content'] ?? "",
@@ -624,14 +619,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 hintText: "Type a message...",
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(25), borderSide: BorderSide.none),
                 filled: true,
-                fillColor: Colors.grey[100],
+                fillColor: const Color(0xFFF0EFF5),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               ),
             ),
           ),
           const SizedBox(width: 5),
           CircleAvatar(
-            backgroundColor: const Color(0xFF4A90E2),
+            backgroundColor: const Color(0xFF1E1E38),
             child: IconButton(
               icon: const Icon(Icons.send, color: Colors.white),
               onPressed: () async {

@@ -211,17 +211,56 @@ class ApiService {
   }
 } 
 
-   static Future<bool> suggestCorrection(String messageId, String correctionText) async {
+  static Future<bool> suggestCorrection(String messageId, String correctionText) async {
     try {
       final response = await http.patch(
         Uri.parse('$baseUrl/messages/correct/$messageId'),
         headers: {"Content-Type": "application/json"},
         body: json.encode({"correction": correctionText}),
-    );
+      );
       return response.statusCode == 200;
-  }   catch (e) {
+    } catch (e) {
       print("Correction Error: $e");
       return false;
+    }
   }
-}
+
+  // Şifre Sıfırlama 1. Adım: Bilgileri Doğrula
+  static Future<Map<String, dynamic>> verifyRecovery(String email, String nativeLanguage) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/verify-recovery'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({
+          "email": email,
+          "native_language": nativeLanguage,
+        }),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {"success": false, "error": e.toString()};
+    }
+  }
+
+  // Şifre Sıfırlama 2. Adım: Yeni Şifreyi Gönder
+  static Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String nativeLanguage,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/reset-password'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({
+          "email": email,
+          "native_language": nativeLanguage,
+          "newPassword": newPassword,
+        }),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {"success": false, "error": e.toString()};
+    }
+  }
 }

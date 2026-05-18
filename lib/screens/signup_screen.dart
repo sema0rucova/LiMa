@@ -254,8 +254,8 @@ class _SignupScreenState extends State<SignupScreen> {
       decoration: InputDecoration(
         hintText: hintText,
         filled: true,
-        fillColor: Colors.grey.shade100,
-        prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
+        fillColor: const Color(0xFFF5F2FF),
+        prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: const Color(0xFF1E1E38)) : null,
         suffixIcon: suffixIcon,
         errorStyle: const TextStyle(fontSize: 12),
         contentPadding: const EdgeInsets.symmetric(
@@ -298,7 +298,7 @@ class _SignupScreenState extends State<SignupScreen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
+          color: const Color(0xFFF5F2FF),
           borderRadius: BorderRadius.circular(14),
           border: showSelectionErrors && selectedValue == null
               ? Border.all(color: Colors.red)
@@ -315,7 +315,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     selectedValue == null ? Colors.grey.shade600 : Colors.black,
               ),
             ),
-            const Icon(Icons.keyboard_arrow_down),
+            const Icon(Icons.keyboard_arrow_down, color: Color(0xFF1E1E38)),
           ],
         ),
       ),
@@ -343,7 +343,7 @@ class _SignupScreenState extends State<SignupScreen> {
       decoration: InputDecoration(
         hintText: 'Select target language level',
         filled: true,
-        fillColor: Colors.grey.shade100,
+        fillColor: const Color(0xFFF5F2FF),
         errorStyle: const TextStyle(fontSize: 12),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -571,8 +571,8 @@ class _SignupScreenState extends State<SignupScreen> {
                   child: ElevatedButton(
                     onPressed: isLoading ? null : handleSignup,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      disabledBackgroundColor: Colors.grey.shade800, // Devre dışıyken renk
+                      backgroundColor: const Color(0xFF1E1E38),
+                      disabledBackgroundColor: const Color(0xFF1E1E38).withOpacity(0.4), // Devre dışıyken renk
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),

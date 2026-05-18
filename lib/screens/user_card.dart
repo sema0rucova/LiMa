@@ -24,7 +24,7 @@ class UserCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 25,
-              backgroundColor: Color(0xFF4A90E2), // LiMa Temasına uygun mavi
+              backgroundColor: const Color(0xFF9A7EF1), // LiMa Temasına uygun mavi
               child: Text(
                 user['username'] != null ? user['username'][0].toUpperCase() : '?',
                 style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
@@ -46,7 +46,7 @@ class UserCard extends StatelessWidget {
                   ),
                   Text(
                     "Learning: ${user['target_language']} (${user['target_language_level']})",
-                    style: TextStyle(color: Color(0xFF4A90E2), fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(color: const Color(0xFF9A7EF1), fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                 ],
               ),
